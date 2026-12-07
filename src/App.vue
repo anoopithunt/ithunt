@@ -1450,7 +1450,7 @@ const submitNielitProject = async (projectData) => {
 
   // Display clean, professional confirmation dialog
   modalTitle.value = '🎉 NIELIT Project Registered Successfully!';
-  modalBody.value = `Congratulations ${projectData.candidateName}! Your ${projectData.nielitLevel || 'O Level'} Project submission (Reg No: ${regId}) has been recorded and saved in the database.\n\nAn official confirmation email with your 4-Page NIELIT Project Document attached has been dispatched to ${projectData.email || 'your registered email'} and the Academy Admin.`;
+  modalBody.value = `Congratulations ${projectData.candidateName}! Your ${projectData.nielitLevel || 'O Level'} Project submission (Reg No: ${regId}) has been recorded and saved in the database.\n\nThe 4-Page project PDF is sent only to the Academy at softtechithunt@gmail.com. It is not sent to your email address.`;
   showModal.value = true;
   triggerConfetti();
 };

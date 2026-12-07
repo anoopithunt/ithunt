@@ -6,7 +6,7 @@
  *   2. Resend API                 (needs RESEND_API_KEY)
  *   3. Log-only fallback          (no credentials → prints details to console)
  *
- * All three paths generate the 4-page pdfkit PDF and attach it.
+ * The generated PDF is attached only to the institute email.
  */
 
 import nodemailer  from 'nodemailer';
@@ -21,13 +21,7 @@ function getSmtpCredentials() {
 }
 
 function getAdminRecipients() {
-  const list = [
-    process.env.ADMIN_EMAIL,
-    process.env.CONTACT_EMAIL,
-    process.env.SMTP_USER,
-    'softtechithunt@gmail.com'
-  ].filter(Boolean).map(e => e.trim().toLowerCase());
-  return Array.from(new Set(list));
+  return ['softtechithunt@gmail.com'];
 }
 
 const FROM_NAME = 'IT HUNT Academy';
@@ -288,8 +282,8 @@ Payment UTR       : ${utr}
 Amount Paid       : ₹${d.amount || '1000'}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Your 4-page NIELIT Project Submission form is attached as a PDF.
-Keep it for your records.
+Your 4-page NIELIT Project Submission PDF has been sent to softtechithunt@gmail.com.
+The PDF is not attached to this candidate confirmation email.
 
 For queries:
 📞 +91 9795771806
@@ -346,7 +340,7 @@ function studentHtml(d, regNo, level, title, payDate, utr) {
       </div>
 
       <div class="attach-notice">
-        📎 <strong>Attached Official Document:</strong> Your complete <strong>4-Page NIELIT Project Document</strong> (Annexure II, III, Guide Certificate & Verified Payment Receipt) is attached to this email as a PDF. Please download and keep it for your academic records and submission.
+        Your 4-page project PDF has been sent to the IT HUNT administration at <strong>softtechithunt@gmail.com</strong>. The document is not attached to this candidate confirmation.
       </div>
 
       <p style="color: #8b949e; font-size: 13px;">For any academic assistance, you may contact the Institute helpline at <strong>+91 9795771806</strong> or reply directly to this email.</p>
@@ -489,22 +483,21 @@ export async function sendNielitProjectEmail(projectRecord) {
   // ── Try Gmail SMTP ─────────────────────────────────────────────────────────
   if (smtpUser && smtpPass) {
     try {
-      // 1. Send student confirmation with PDF attachment to candidate email
-      // From: IT HUNT Academy, To: Candidate Email
+      // Send a submission confirmation only; the PDF is reserved for the institute copy.
       if (stuEmail && stuEmail.includes('@')) {
         await sendViaSmtp(
           stuEmail,
           stuSubject,
           studentBody(projectRecord, regNo, level, title, payDate, utr),
-          attachments,
+          [],
           studentHtml(projectRecord, regNo, level, title, payDate, utr),
           `"${FROM_NAME}" <${smtpUser}>`,
           process.env.CONTACT_EMAIL || 'softtechithunt@gmail.com'
         );
-        console.log(`📧 NIELIT student confirmation sent to candidate: ${stuEmail}`);
+        console.log(`📧 NIELIT confirmation (without PDF) sent to candidate: ${stuEmail}`);
       }
 
-      // 2. Send official copy with PDF attachment to Admin recipient(s)
+      // Send the only PDF copy to the institute mailbox.
       // Display Name includes candidate name and student email: "Candidate Name (email@domain.com)"
       const studentFrom = (stuEmail && stuEmail.includes('@'))
         ? `"${candName} (${stuEmail})" <${stuEmail}>`
@@ -538,7 +531,7 @@ export async function sendNielitProjectEmail(projectRecord) {
           stuEmail,
           stuSubject,
           studentBody(projectRecord, regNo, level, title, payDate, utr),
-          pdfBuffer,
+          null,
           filename,
           `${FROM_NAME} <onboarding@resend.dev>`,
           process.env.CONTACT_EMAIL || 'softtechithunt@gmail.com'
