@@ -1,5 +1,7 @@
 <template>
   <div id="app">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
     <!-- Top Scroll Progress Indicator -->
     <div class="scroll-progress-bar" :style="{ width: scrollProgress + '%' }" aria-hidden="true"></div>
 

@@ -170,11 +170,6 @@
             </button>
           </li>
           <li>
-            <button class="sidebar-nav-item" :class="{ active: activeTab === 'admission' }" @click="$emit('set-tab', 'admission'); closeMobileNav();">
-              <span class="sidebar-item-icon">📝</span><span class="sidebar-item-label">Admission</span>
-            </button>
-          </li>
-          <li>
             <button class="sidebar-nav-item" @click="$emit('open-cv-modal'); closeMobileNav();">
               <span class="sidebar-item-icon">📄</span><span class="sidebar-item-label">Create a CV</span>
             </button>

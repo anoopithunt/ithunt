@@ -760,6 +760,338 @@ body.light-theme .admin-shell .admin-data-table tbody tr:hover {
   z-index: 1;
 }
 
+/* Accessibility and cross-page visual consistency */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100000;
+  transform: translateY(-180%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  background: #111827;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+  transition: transform 0.18s ease;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+:where(a, button, input, select, textarea, [role='button']):focus-visible {
+  outline: 3px solid rgba(129, 140, 248, 0.82);
+  outline-offset: 3px;
+}
+
+button,
+[role='button'],
+a {
+  touch-action: manipulation;
+}
+
+.navbar-header {
+  box-shadow: 0 1px 0 rgba(148, 163, 184, 0.08);
+}
+
+.navbar-header.scrolled {
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.28);
+}
+
+.nav-item-btn {
+  border-radius: 10px;
+}
+
+.nav-item-btn.active {
+  background: rgba(99, 102, 241, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(129, 140, 248, 0.18);
+}
+
+.hero-carousel-wrapper,
+.laptop-mockup-frame,
+.highlight-card,
+.course-card,
+.modern-track-card,
+.event-card,
+.review-card,
+.testimonial-card,
+.feature-card,
+.service-card,
+.form-card,
+.kpi-card,
+.analytics-card,
+.summary-card,
+.data-table-panel,
+.admin-card,
+.modal-container,
+.modal-content,
+.modal-card {
+  -webkit-font-smoothing: antialiased;
+}
+
+.highlight-card,
+.course-card,
+.modern-track-card,
+.event-card,
+.review-card,
+.testimonial-card,
+.feature-card,
+.service-card,
+.kpi-card,
+.analytics-card,
+.summary-card {
+  isolation: isolate;
+  contain: content;
+}
+
+.highlight-card,
+.course-card,
+.modern-track-card,
+.event-card,
+.review-card,
+.testimonial-card,
+.feature-card,
+.service-card {
+  transform: translateZ(0);
+}
+
+.highlight-card:hover,
+.course-card:hover,
+.modern-track-card:hover,
+.event-card:hover,
+.review-card:hover,
+.testimonial-card:hover,
+.feature-card:hover,
+.service-card:hover {
+  transform: translateY(-4px) translateZ(0);
+}
+
+.laptop-mockup-frame {
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.form-card,
+.admission-info-card,
+.admission-process-card,
+.login-card,
+.student-login-card,
+.student-welcome-banner,
+.modal-container,
+.modal-content,
+.modal-card {
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  box-shadow: 0 24px 55px rgba(2, 6, 23, 0.24);
+}
+
+:is(.form-card, .admission-info-card, .admission-process-card, .login-card, .student-login-card) :is(input, select, textarea) {
+  min-height: 48px;
+}
+
+.data-table-panel,
+.table-responsive,
+.admin-table-card {
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.toast-item {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 45px rgba(2, 6, 23, 0.42);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.whatsapp-float-btn {
+  box-shadow: 0 14px 36px rgba(37, 211, 102, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.back-to-top,
+.back-to-top-btn {
+  box-shadow: 0 12px 30px rgba(2, 6, 23, 0.32);
+}
+
+.mobile-nav-sidebar {
+  box-shadow: -24px 0 70px rgba(2, 6, 23, 0.48);
+}
+
+.sidebar-nav-item {
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+
+.sidebar-nav-item.active {
+  border-color: rgba(129, 140, 248, 0.28);
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(139, 92, 246, 0.1));
+}
+
+.footer-section {
+  border-top-color: rgba(148, 163, 184, 0.12);
+}
+
+.footer-links a,
+.footer-contact-link {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.footer-links a:hover,
+.footer-contact-link:hover {
+  color: #c7d2fe;
+  text-decoration: underline;
+}
+
+body.light-theme .skip-link {
+  border-color: #cbd5e1;
+  background: #1e293b;
+}
+
+body.light-theme .navbar-header {
+  box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
+}
+
+body.light-theme .navbar-header.scrolled {
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+}
+
+body.light-theme .nav-item-btn.active {
+  background: rgba(99, 102, 241, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.12);
+}
+
+body.light-theme .form-card,
+body.light-theme .admission-info-card,
+body.light-theme .admission-process-card,
+body.light-theme .login-card,
+body.light-theme .student-login-card,
+body.light-theme .modal-container,
+body.light-theme .modal-content,
+body.light-theme .modal-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.1);
+}
+
+body.light-theme .footer-links a:hover,
+body.light-theme .footer-contact-link:hover {
+  color: #4f46e5;
+}
+
+@media (max-width: 900px) {
+  .navbar-container {
+    min-height: 64px;
+  }
+
+  .hero-carousel-wrapper,
+  .highlight-cards-band,
+  .laptop-section-wrapper {
+    width: 100%;
+  }
+
+  .highlight-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admission-grid-container,
+  .footer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .highlight-cards-grid,
+  .admission-grid-container,
+  .footer-grid,
+  .overview-kpi-grid,
+  .summary-grid,
+  .analytics-grid,
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-title-wrap {
+    padding-inline: 0.25rem;
+  }
+
+  .ithunt-home-section {
+    padding-block: 3rem;
+  }
+
+  .hero-carousel-grid {
+    gap: 1.5rem;
+  }
+
+  .highlight-card,
+  .course-card,
+  .modern-track-card,
+  .event-card,
+  .review-card,
+  .testimonial-card,
+  .feature-card,
+  .service-card {
+    border-radius: 18px;
+  }
+
+  .reviews-filter-bar,
+  .internship-filter-capsule,
+  .footer-bottom,
+  .footer-bottom-links {
+    width: 100%;
+  }
+
+  .footer-bottom {
+    align-items: flex-start;
+  }
+
+  .footer-bottom-links {
+    flex-wrap: wrap;
+  }
+
+  .toast-stack {
+    bottom: 1rem;
+  }
+
+  .toast-item {
+    width: 100%;
+  }
+
+  .whatsapp-float-btn {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .highlight-card:hover,
+  .course-card:hover,
+  .modern-track-card:hover,
+  .event-card:hover,
+  .review-card:hover,
+  .testimonial-card:hover,
+  .feature-card:hover,
+  .service-card:hover,
+  .ithunt-btn-primary:hover,
+  .ithunt-btn-secondary:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover {
+    transform: none;
+  }
+}
+
 .admin-shell .admin-table-card,
 .admin-shell .table-responsive {
   overflow: auto;
