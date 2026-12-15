@@ -4252,6 +4252,81 @@ const handleLogout = () => {
   margin-top: 0.2rem;
 }
 
+/* Light student workspace */
+.student-portal-root {
+  color: #1e293b;
+  background: transparent;
+}
+
+.student-welcome-banner,
+.dash-panel,
+.kpi-card,
+.module-highlight-card,
+.schedule-card,
+.attendance-card,
+.exam-card,
+.certificate-card,
+.profile-card,
+.holiday-card,
+.student-personal-notice,
+.account-restricted-card,
+.dashboard-tab-nav {
+  background: #ffffff !important;
+  border: 1px solid #e5eaf1 !important;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.07) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  color: #1e293b;
+}
+
+.student-welcome-name,
+.panel-title,
+.module-title,
+.profile-name,
+.kpi-val,
+.schedule-course,
+.exam-title,
+.certificate-name,
+.holiday-name,
+.restricted-title {
+  color: #1e293b !important;
+}
+
+.student-welcome-meta,
+.kpi-label,
+.kpi-sub,
+.module-desc,
+.profile-meta,
+.schedule-meta,
+.exam-desc,
+.certificate-meta,
+.holiday-desc,
+.reason-label,
+.reason-text {
+  color: #64748b !important;
+}
+
+.dash-nav-btn {
+  color: #64748b;
+  background: transparent;
+  border: 1px solid transparent;
+}
+
+.dash-nav-btn.active {
+  color: #c84f11;
+  background: #fff4ec;
+  border-color: #fed7aa;
+  box-shadow: none;
+}
+
+.student-welcome-banner .btn-secondary,
+.student-dashboard-wrap .btn-secondary {
+  background: #ffffff;
+  border: 1px solid #dfe5ec;
+  color: #334155;
+  box-shadow: none;
+}
+
 /* ==========================================================================
    Student Portal Responsive Media Queries
    ========================================================================== */

@@ -21,6 +21,16 @@ body.light-theme {
   color-scheme: light;
 }
 
+body.light-theme {
+  background: #f8fafc;
+  color: #1e293b;
+}
+
+body.light-theme .starfield-wrapper,
+body.light-theme .ambient-glow-container {
+  display: none;
+}
+
 button,
 a,
 input,

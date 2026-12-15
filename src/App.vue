@@ -1973,7 +1973,7 @@ const handlePopState = () => {
 };
 
 onMounted(() => {
-  document.body.classList.remove('light-theme');
+  document.body.classList.add('light-theme');
 
   window.addEventListener('scroll', handleScroll, { passive: true });
   handleScroll();

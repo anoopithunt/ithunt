@@ -1,6 +1,6 @@
 <template>
   <div
-    class="admin-shell dark-theme"
+    class="admin-shell light-theme"
     :class="{ 'sidebar-collapsed': isSidebarCollapsed }"
     :style="{ '--admin-header-height': adminHeaderHeight + 'px' }"
   >
