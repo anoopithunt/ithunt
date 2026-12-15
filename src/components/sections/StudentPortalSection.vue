@@ -13,11 +13,11 @@
           </div>
           <div>
             <div class="student-welcome-badge">
-              <span>● ACTIVE STUDENT PORTAL</span>
+              <span>● STUDENT ACCOUNT ACTIVE</span>
               <span class="reg-pill">ID: {{ studentUser.registrationNo || 'ITH-2026-001' }}</span>
             </div>
             <h1 class="student-welcome-name">
-              Welcome, <span class="text-gradient">{{ studentUser.candidateName || 'Student' }}</span>!
+              Hi, <span class="text-gradient">{{ studentUser.candidateName || 'Student' }}</span>
             </h1>
             <div class="student-welcome-meta">
               <span>📚 {{ studentUser.course || '3-Month MERN Stack Web Engineer' }}</span>
@@ -31,7 +31,7 @@
 
         <div class="student-banner-actions">
           <button v-if="showIdCardBtn" class="btn-secondary id-card-btn" @click="showIdCardModal = true" title="View Virtual Student ID Card">
-            <span>🪪 View ID Card</span>
+            <span>🪪 My ID Card</span>
           </button>
           <button class="btn-secondary student-logout-btn" @click="handleLogout" title="Sign out of student dashboard">
             <span>🚪 Logout</span>
@@ -1851,13 +1851,13 @@ const emit = defineEmits([
 // Sub-Navigation Master Tabs
 const masterStudentTabs = [
   { id: 'overview', label: 'Overview', icon: '📊' },
-  { id: 'exams', label: 'Online Exam', icon: '📝', badge: 'Active' },
-  { id: 'certificates', label: 'Certificates & QR', icon: '🏅', badge: 'Verified' },
-  { id: 'profile', label: 'Student Details', icon: '👤' },
-  { id: 'course', label: 'Course & Syllabus', icon: '📚' },
-  { id: 'calendar', label: 'Public Holidays Calendar', icon: '📅', badge: '2026' },
-  { id: 'scoreboard', label: 'Exam Scoreboard', icon: '🏆', badge: 'All' },
-  { id: 'attendance', label: 'Attendance Sheet', icon: '📋' }
+  { id: 'exams', label: 'My Exams', icon: '📝', badge: 'Open' },
+  { id: 'certificates', label: 'Certificates', icon: '🏅', badge: 'QR' },
+  { id: 'profile', label: 'My Details', icon: '👤' },
+  { id: 'course', label: 'My Course', icon: '📚' },
+  { id: 'calendar', label: 'Holidays', icon: '📅' },
+  { id: 'scoreboard', label: 'My Results', icon: '🏆' },
+  { id: 'attendance', label: 'Attendance', icon: '📋' }
 ];
 
 // Reactive Student State with Dynamic Dashboard Controls

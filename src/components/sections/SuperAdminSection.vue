@@ -12,7 +12,7 @@
           <img :src="content.brand?.logoImage" :alt="(content.brand?.name || 'IT HUNT') + ' Logo'" class="brand-logo-img" @error="onImgError">
           <div class="brand-titles" v-if="!isSidebarCollapsed">
             <div class="brand-main-title">IT HUNT</div>
-            <div class="brand-sub-badge">DIRECTORATE CONSOLE</div>
+            <div class="brand-sub-badge">{{ isTeacher ? 'TEACHER WORKSPACE' : 'DIRECTORATE CONSOLE' }}</div>
           </div>
         </div>
         <button 
@@ -42,7 +42,7 @@
         </div>
         <div class="sidebar-user-details" v-if="!isSidebarCollapsed">
           <div class="sidebar-user-name">{{ adminUser.name || 'Mr. Lakshman Singh Chauhan' }}</div>
-          <div class="sidebar-user-role">🛡️ {{ adminUser.role || 'Director Desk' }}</div>
+          <div class="sidebar-user-role">{{ isTeacher ? '👩‍🏫' : '🛡️' }} {{ isTeacher ? 'Teacher Workspace' : (adminUser.role || 'Director Desk') }}</div>
         </div>
       </div>
 
@@ -6692,6 +6692,7 @@ const currentAdminRole = computed(() => {
   if (role === 'director & chief administrator' || props.adminUser?.email === 'admin@ithunt.com') return 'superadmin';
   return role;
 });
+const isTeacher = computed(() => ['teacher', 'faculty'].includes(currentAdminRole.value));
 const isSuperAdmin = computed(() => ['admin', 'superadmin'].includes(currentAdminRole.value));
 const isProtectedPermissionRole = computed(() => ['admin', 'superadmin'].includes(selectedPermissionRole.value));
 const selectedRolePermission = (tabId) => rolePermissions.value[selectedPermissionRole.value]?.[tabId] || { view: false, edit: false };

@@ -50,6 +50,30 @@
         <!-- UNIFIED SINGLE LOGIN FORM                                         -->
         <!-- ================================================================= -->
         <form v-if="authMode === 'login'" @submit.prevent="handleUnifiedLogin" class="login-form">
+          <div class="portal-role-guide" aria-label="Choose the portal that matches your role">
+            <div class="portal-role-card">
+              <span class="portal-role-icon">🎓</span>
+              <span>
+                <strong>Student</strong>
+                <small>Courses, exams, attendance</small>
+              </span>
+            </div>
+            <div class="portal-role-card">
+              <span class="portal-role-icon">👩‍🏫</span>
+              <span>
+                <strong>Teacher</strong>
+                <small>Students, classes, exams</small>
+              </span>
+            </div>
+            <div class="portal-role-card">
+              <span class="portal-role-icon">🛡️</span>
+              <span>
+                <strong>Admin</strong>
+                <small>Admissions and controls</small>
+              </span>
+            </div>
+          </div>
+
           <div class="form-group" style="margin-bottom: 1.25rem;">
             <label class="form-label" for="login-identifier">
               <span>👤</span> User ID / Email / Username / Reg No <span class="req">*</span>
@@ -756,6 +780,119 @@ body.light-theme .login-success-alert {
 
 body.light-theme .login-demo-helper {
   background: rgba(241, 245, 249, 0.7);
+}
+
+.login-card-wrap {
+  max-width: 580px;
+}
+
+.login-card {
+  background: #ffffff;
+  border: 1px solid #e5e9ef;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.login-card-header {
+  margin-bottom: 1.25rem;
+}
+
+.login-title,
+.login-subtitle,
+.checkbox-label {
+  color: #1e293b;
+}
+
+.login-subtitle {
+  color: #64748b;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.portal-role-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.portal-role-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #edf1f4;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.portal-role-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff3e8;
+  font-size: 1rem;
+}
+
+.portal-role-card strong,
+.portal-role-card small {
+  display: block;
+  line-height: 1.25;
+}
+
+.portal-role-card strong {
+  font-size: 0.78rem;
+  margin-bottom: 2px;
+}
+
+.portal-role-card small {
+  color: #94a3b8;
+  font-size: 0.64rem;
+  white-space: normal;
+}
+
+.login-card .form-control {
+  background: #fff;
+  color: #1e293b;
+  border: 1px solid #dfe5ec;
+}
+
+.login-card .form-control::placeholder {
+  color: #94a3b8;
+}
+
+.login-card .form-label {
+  color: #334155;
+}
+
+.login-card-footer {
+  border-top: 1px solid #edf1f4;
+  margin-top: 18px;
+  padding-top: 14px;
+}
+
+.security-notice-text {
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .login-card {
+    padding: 1.25rem 1rem;
+  }
+
+  .portal-role-guide {
+    grid-template-columns: 1fr;
+  }
+
+  .portal-role-card {
+    padding: 8px 10px;
+  }
 }
 
 .demo-cred-title {

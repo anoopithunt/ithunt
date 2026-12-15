@@ -72,7 +72,7 @@
           @click="$emit('set-tab', 'login')"
           title="Sign in to your account"
         >
-          <span>🔐 Login</span>
+          <span>🔐 Student / Teacher / Admin Login</span>
         </button>
 
         <button 
