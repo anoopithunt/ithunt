@@ -1790,3 +1790,50 @@ html {
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+
+/* Preserve readable contrast when global light-theme text rules meet themed sections. */
+body.light-theme .ithunt-wrapper .ithunt-hero {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.1), transparent 28%),
+    radial-gradient(circle at 82% 18%, rgba(249, 115, 22, 0.08), transparent 30%),
+    linear-gradient(180deg, #f8fafc, #ffffff) !important;
+  color: #0f172a !important;
+}
+
+body.light-theme .ithunt-wrapper .laptop-hindi-watermark .hindi-trust-heading {
+  color: #0369a1 !important;
+  -webkit-text-fill-color: #0369a1 !important;
+  text-shadow: none;
+}
+
+body.light-theme .ithunt-wrapper .laptop-hindi-watermark .hindi-trust-sub {
+  color: #475569 !important;
+}
+
+body.light-theme .ithunt-wrapper .ithunt-section-even,
+body.light-theme .ithunt-wrapper .ithunt-section-alt {
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%) !important;
+  color: #0f172a !important;
+}
+
+body.light-theme .ithunt-wrapper .ithunt-section-even .ithunt-section-heading,
+body.light-theme .ithunt-wrapper .ithunt-section-alt .ithunt-section-heading {
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a !important;
+}
+
+body.light-theme .ithunt-wrapper .ithunt-section-even .ithunt-section-desc,
+body.light-theme .ithunt-wrapper .ithunt-section-alt .ithunt-section-desc {
+  color: #475569 !important;
+}
+
+body.light-theme .ithunt-wrapper .ithunt-section-odd:not(.ithunt-hero) .section-title-wrap .ithunt-section-heading,
+body.light-theme .ithunt-wrapper .ithunt-section-base .section-title-wrap .ithunt-section-heading {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc !important;
+}
+
+body.light-theme .ithunt-wrapper .ithunt-section-odd:not(.ithunt-hero) .section-title-wrap .ithunt-section-desc,
+body.light-theme .ithunt-wrapper .ithunt-section-base .section-title-wrap .ithunt-section-desc {
+  color: #cbd5e1 !important;
+}
