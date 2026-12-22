@@ -1262,83 +1262,104 @@ body.light-theme .footer-contact-link:hover {
 .ithunt-edu-hero {
   background:
     linear-gradient(135deg, rgba(255, 247, 239, 0.95) 0%, rgba(255, 255, 255, 1) 58%, rgba(236, 247, 249, 0.7) 100%);
-  min-height: 285px;
-  padding: 0;
+  min-height: 0;
+  padding: clamp(2.5rem, 5vw, 4.5rem) 0 2.25rem;
   position: relative;
   overflow: hidden;
 }
 
 .ithunt-edu-hero .ithunt-hero-container {
-  max-width: 1160px;
-  padding: 0 18px;
+  max-width: 1240px;
+  padding-inline: clamp(1rem, 3vw, 2rem);
 }
 
 .hero-carousel-wrapper {
-  max-width: none;
+  max-width: 1160px;
   width: 100%;
-  margin: 0;
+  margin: 0 auto;
+  padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 0;
+  position: relative;
 }
 
 .hero-carousel-grid {
-  min-height: 225px;
+  min-height: 440px;
   display: grid;
-  grid-template-columns: 52% 48%;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   align-items: center;
-  gap: 0;
+  gap: clamp(2rem, 5vw, 4rem);
 }
 
 .hero-text-column {
-  max-width: 520px;
-  padding: 26px 0 18px;
+  max-width: 640px;
+  padding: 1.5rem 0;
   z-index: 2;
 }
 
-.hero-badge-pill,
-.hero-pills-row,
-.hero-dots-row,
-.carousel-control-btn,
-.floating-badge,
-.ithunt-edu-hero > .section-scroll-pill {
-  display: none;
+.hero-badge-pill {
+  display: inline-flex;
+  margin-bottom: 1.25rem;
+  background: #fff4e8;
+  border-color: #fed7aa;
+  color: #a94b0d;
+  box-shadow: 0 4px 14px rgba(154, 78, 20, 0.08);
 }
 
 .hero-main-title {
-  margin: 0 0 8px;
+  margin: 0 0 1rem;
   color: #1b2540;
-  font-size: clamp(1.55rem, 2.25vw, 2.05rem);
-  line-height: 1.16;
-  letter-spacing: -0.035em;
+  font-size: clamp(2.35rem, 4.4vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
   font-weight: 850;
 }
 
 .hero-highlight-text {
-  color: #1b2540;
+  background: linear-gradient(100deg, #d95f18 0%, #0f766e 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .hero-subheading {
-  margin: 0 0 18px;
-  color: #64748b;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  max-width: 560px;
+  margin: 0 0 1.5rem;
+  color: #526174;
+  font-size: clamp(1rem, 1.5vw, 1.2rem);
+  line-height: 1.65;
+}
+
+.hero-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1.75rem;
+}
+
+.hero-pill-item {
+  background: #fff;
+  border-color: #e2e8f0;
+  color: #334155;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
 }
 
 .hero-actions-row {
   display: flex;
-  gap: 10px;
-  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 0 0 1.5rem;
 }
 
 .btn-hero-primary,
 .btn-hero-secondary {
-  min-height: 34px;
-  border-radius: 5px;
-  padding: 8px 13px;
-  font-size: 0.72rem;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.95rem;
   font-weight: 800;
 }
 
@@ -1346,52 +1367,87 @@ body.light-theme .footer-contact-link:hover {
   background: #ef7b32;
   color: #fff;
   border: 1px solid #ef7b32;
-  box-shadow: 0 6px 14px rgba(239, 123, 50, 0.16);
+  box-shadow: 0 8px 20px rgba(239, 123, 50, 0.2);
 }
 
 .btn-hero-secondary {
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #fff;
-  color: #ef7b32;
-  border: 1px solid #fdba74;
+  color: #334155;
+  border: 1px solid #d5dee8;
+  cursor: pointer;
+}
+
+.hero-dots-row {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.hero-dot {
+  background: #cbd5e1;
+}
+
+.hero-dot.active {
+  background: #ef7b32;
+}
+
+.carousel-control-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e2e8f0;
+  border-radius: 50%;
+  background: #fff;
+  color: #1e293b;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  z-index: 5;
 }
 
 .hero-visual-column {
-  height: 225px;
+  min-width: 0;
+  height: 390px;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   position: relative;
 }
 
 .hero-image-stage {
   width: 100%;
-  height: 225px;
+  max-width: 460px;
+  height: 370px;
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .hero-students-photo {
   position: absolute;
   z-index: 3;
-  right: 0;
-  bottom: -58px;
-  width: 430px;
-  height: 290px;
+  right: 4%;
+  bottom: 0;
+  width: 88%;
+  height: 100%;
   object-fit: cover;
   object-position: 50% 35%;
   background: transparent;
-  border: 0;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 24px;
   mix-blend-mode: multiply;
+  box-shadow: 0 22px 50px rgba(15, 23, 42, 0.16);
 }
 
 .geo-panel-orange {
   position: absolute;
   z-index: 1;
-  right: -18px;
-  top: 34px;
-  width: 280px;
-  height: 210px;
+  right: 0;
+  top: 28px;
+  width: 62%;
+  height: 86%;
   background: #ef8a38;
   clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
   transform: skewX(-4deg);
@@ -1400,19 +1456,24 @@ body.light-theme .footer-contact-link:hover {
 .geo-panel-teal {
   position: absolute;
   z-index: 2;
-  right: 80px;
-  bottom: -25px;
-  width: 240px;
-  height: 150px;
+  left: 0;
+  bottom: -8px;
+  width: 54%;
+  height: 62%;
   background: rgba(38, 177, 183, 0.82);
   clip-path: polygon(58% 0, 100% 18%, 100% 100%, 0 100%);
 }
 
+.floating-badge {
+  background: rgba(15, 23, 42, 0.94);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
 .highlight-cards-band {
-  max-width: 1160px;
+  max-width: 1200px;
   width: 100%;
-  margin: -8px auto 0;
-  padding: 0 18px 12px;
+  margin: 1.25rem auto 0;
+  padding: 0 clamp(1rem, 3vw, 2rem) 1rem;
   position: relative;
   z-index: 6;
 }
@@ -1420,20 +1481,20 @@ body.light-theme .footer-contact-link:hover {
 .highlight-cards-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: 1.1rem;
 }
 
 .highlight-card {
-  min-height: 112px;
+  min-height: 190px;
   display: grid;
-  grid-template-columns: 38px 1fr;
-  gap: 12px;
+  grid-template-columns: 44px 1fr;
+  gap: 1rem;
   align-items: start;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #edf1f4;
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
-  padding: 18px 16px 14px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #e6ebf0;
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07);
+  padding: 1.35rem;
   contain: none;
   transform: none;
   isolation: isolate;
@@ -1444,14 +1505,14 @@ body.light-theme .footer-contact-link:hover {
 }
 
 .card-icon-circle {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   background: #e8f4ff;
   color: #4d91bb;
-  font-size: 1.05rem;
+  font-size: 1.2rem;
   box-shadow: 0 5px 14px rgba(59, 130, 246, 0.1);
 }
 
@@ -1470,39 +1531,45 @@ body.light-theme .footer-contact-link:hover {
 }
 
 .card-badge-chip {
-  display: none;
+  display: inline-flex;
+  margin: 0 0 0.55rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .card-title {
-  margin: 0 0 5px;
-  color: #29354a;
-  font-size: 0.78rem;
-  line-height: 1.25;
+  margin: 0 0 0.55rem;
+  color: #1e293b;
+  font-size: 1rem;
+  line-height: 1.35;
   font-weight: 800;
 }
 
 .card-desc {
-  margin: 0 0 8px;
-  color: #7c8795;
-  font-size: 0.62rem;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  margin: 0 0 0.9rem;
+  color: #64748b;
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
 .card-cta-btn {
   border: 0;
   background: transparent;
-  color: #64748b;
-  padding: 0;
-  font-size: 0.62rem;
+  color: #c45b1a;
+  padding: 0.25rem 0;
+  font-size: 0.85rem;
   font-weight: 800;
+  cursor: pointer;
 }
 
 .ithunt-edu-hero + .ithunt-home-section {
-  padding-top: 36px;
+  padding-top: clamp(3rem, 6vw, 5rem);
 }
 
 @media (max-width: 900px) {
@@ -1519,11 +1586,12 @@ body.light-theme .footer-contact-link:hover {
   }
 
   .hero-carousel-grid {
-    grid-template-columns: 58% 42%;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 1.5rem;
   }
 
   .hero-students-photo {
-    width: 360px;
+    width: 88%;
   }
 
   .highlight-cards-grid {
@@ -1534,34 +1602,66 @@ body.light-theme .footer-contact-link:hover {
 @media (max-width: 640px) {
   .ithunt-edu-hero {
     min-height: auto;
+    padding-block: 2rem 1rem;
   }
 
   .hero-carousel-grid {
     grid-template-columns: 1fr;
-    min-height: 390px;
+    min-height: 0;
+    gap: 0.75rem;
   }
 
   .hero-text-column {
-    padding: 32px 0 8px;
+    max-width: none;
+    padding: 1rem 0 0;
+    text-align: center;
   }
 
   .hero-main-title {
-    font-size: 1.65rem;
+    font-size: clamp(2rem, 8vw, 2.7rem);
+  }
+
+  .hero-subheading {
+    margin-inline: auto;
+  }
+
+  .hero-pills-row,
+  .hero-actions-row,
+  .hero-dots-row {
+    justify-content: center;
+  }
+
+  .hero-actions-row > * {
+    flex: 1 1 12rem;
+  }
+
+  .carousel-control-btn {
+    top: 34%;
+    width: 40px;
+    height: 40px;
+  }
+
+  .carousel-control-btn.btn-prev {
+    left: 0.25rem;
+  }
+
+  .carousel-control-btn.btn-next {
+    right: 0.25rem;
   }
 
   .hero-visual-column,
   .hero-image-stage {
-    height: 210px;
+    height: 270px;
   }
 
   .hero-students-photo {
     right: 50%;
     transform: translateX(50%);
-    width: 340px;
+    width: min(82%, 320px);
   }
 
   .highlight-cards-band {
-    margin-top: 8px;
+    margin-top: 1rem;
   }
 
   .highlight-cards-grid {
@@ -1569,7 +1669,12 @@ body.light-theme .footer-contact-link:hover {
   }
 
   .highlight-card {
-    min-height: 96px;
+    min-height: 0;
+    padding: 1.15rem;
+  }
+
+  .floating-badge {
+    display: none;
   }
 }
 

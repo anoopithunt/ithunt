@@ -31,7 +31,7 @@
             <!-- Left Hero Content Column -->
             <div class="hero-text-column">
               <!-- Top Category Badge -->
-              <div class="hero-badge-pill anim-fade-in" v-if="false">
+              <div class="hero-badge-pill anim-fade-in">
                 <span class="badge-dot"></span>
                 <span>{{ currentHeroSlide.badge }}</span>
               </div>
@@ -48,7 +48,7 @@
               </p>
 
               <!-- Benefit Checklist Pills -->
-              <div class="hero-pills-row anim-fade-in-up-delay" v-if="false">
+              <div class="hero-pills-row anim-fade-in-up-delay">
                 <div class="hero-pill-item" v-for="(pill, idx) in currentHeroSlide.pills" :key="idx">
                   <span class="check-icon">✓</span>
                   <span>{{ pill }}</span>
