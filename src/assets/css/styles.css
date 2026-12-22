@@ -9440,8 +9440,8 @@ body.light-theme main.superadmin-main-active {
    ========================================================================== */
 
 body.light-theme {
-  background-color: #f9fafb !important;
-  color: #111827 !important;
+  background-color: var(--bg-cyber-dark) !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme h1:not(.text-gradient):not(.ithunt-gradient-text),
@@ -9450,13 +9450,13 @@ body.light-theme h3:not(.text-gradient):not(.ithunt-gradient-text),
 body.light-theme h4:not(.text-gradient):not(.ithunt-gradient-text),
 body.light-theme h5:not(.text-gradient):not(.ithunt-gradient-text),
 body.light-theme h6:not(.text-gradient):not(.ithunt-gradient-text) {
-  color: #111827 !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme p,
 body.light-theme li,
 body.light-theme label {
-  color: #4b5563 !important;
+  color: var(--text-muted) !important;
 }
 
 /* Ensure gradient text elements maintain transparent text-fill so their radiant gradient shines */
@@ -9506,41 +9506,47 @@ body.light-theme .course-card:hover .course-action-btn * {
 
 /* Links in Light Mode */
 body.light-theme a:not(.btn):not(.course-action-btn):not(.cta-btn-header):not(.badge):not(.footer-chip):not(.btn-primary *) {
-  color: #000000 !important;
-  -webkit-text-fill-color: initial !important;
+  color: var(--color-ai-indigo) !important;
+  -webkit-text-fill-color: var(--color-ai-indigo) !important;
 }
 
 body.light-theme a:not(.btn):not(.course-action-btn):not(.cta-btn-header):not(.badge):not(.footer-chip):not(.btn-primary *):hover {
-  color: #ea580c !important;
-  -webkit-text-fill-color: #ea580c !important;
+  color: var(--color-ai-orange-hover) !important;
+  -webkit-text-fill-color: var(--color-ai-orange-hover) !important;
 }
 
 body.light-theme .nav-item-btn {
-  color: #000000 !important;
-  -webkit-text-fill-color: #000000 !important;
+  color: var(--text-main) !important;
+  -webkit-text-fill-color: var(--text-main) !important;
 }
 
 body.light-theme .nav-item-btn:hover {
-  color: #ea580c !important;
-  -webkit-text-fill-color: #ea580c !important;
+  color: var(--color-ai-orange-hover) !important;
+  -webkit-text-fill-color: var(--color-ai-orange-hover) !important;
 }
 
-body.light-theme .nav-item-btn.active,
+body.light-theme .nav-item-btn.active {
+  color: var(--color-ai-indigo) !important;
+  -webkit-text-fill-color: var(--color-ai-indigo) !important;
+  background-color: rgba(99, 102, 241, 0.1) !important;
+  box-shadow: inset 0 0 0 1px rgba(99, 102, 241, 0.18);
+}
+
 body.light-theme .nav-item-btn.active * {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  color: var(--color-ai-indigo) !important;
+  -webkit-text-fill-color: var(--color-ai-indigo) !important;
 }
 
 body.light-theme .brand-title {
-  color: #111827 !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme .brand-tagline {
-  color: #4b5563 !important;
+  color: var(--text-muted) !important;
 }
 
 body.light-theme .hero-title {
-  color: #111827 !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme .hero-subtitle,
@@ -9556,36 +9562,36 @@ body.light-theme .events-hero-subtitle,
 body.light-theme .event-card-desc,
 body.light-theme .login-subtitle,
 body.light-theme .form-subtitle {
-  color: #4b5563 !important;
+  color: var(--text-muted) !important;
 }
 
 body.light-theme .stat-card {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05) !important;
+  background: var(--bg-card) !important;
+  border: 1px solid var(--border-color) !important;
+  box-shadow: var(--shadow-sm) !important;
 }
 
 body.light-theme .stat-val {
-  color: #111827 !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme .stat-label {
-  color: #4b5563 !important;
+  color: var(--text-muted) !important;
   font-weight: 700 !important;
 }
 
 body.light-theme .hero-floating-badge {
-  background: #ffffff !important;
-  border-color: rgba(249, 115, 22, 0.4) !important;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1) !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-cyber-glow) !important;
+  box-shadow: var(--shadow-md) !important;
 }
 
 body.light-theme .hero-floating-title {
-  color: #000000 !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme .hero-floating-sub {
-  color: #000000 !important;
+  color: var(--text-muted) !important;
 }
 
 body.light-theme .internship-banner {
@@ -9874,27 +9880,27 @@ body.light-theme .form-control:focus {
 }
 
 body.light-theme .radio-option {
-  color: #000000 !important;
+  color: var(--text-main) !important;
   font-weight: 600 !important;
 }
 
 body.light-theme .btn-secondary {
-  background: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #000000 !important;
+  background: var(--bg-card) !important;
+  border-color: var(--border-color) !important;
+  color: var(--text-main) !important;
 }
 
 body.light-theme .btn-secondary:hover {
-  background: #f8fafc !important;
-  border-color: #f97316 !important;
-  color: #ea580c !important;
+  background: var(--bg-card-subtle) !important;
+  border-color: var(--color-ai-orange) !important;
+  color: var(--color-ai-orange-hover) !important;
 }
 
 body.light-theme .floating-back-to-top {
-  background: #ffffff !important;
-  border: 1.5px solid rgba(249, 115, 22, 0.5) !important;
-  color: #ea580c !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12), 0 0 15px rgba(249, 115, 22, 0.15) !important;
+  background: var(--bg-card) !important;
+  border: 1.5px solid var(--border-cyber-glow) !important;
+  color: var(--color-ai-indigo) !important;
+  box-shadow: var(--shadow-md) !important;
 }
 
 body.light-theme .floating-back-to-top:hover {
@@ -9905,25 +9911,26 @@ body.light-theme .floating-back-to-top:hover {
 body.light-theme .alumni-story-text,
 body.light-theme .alumni-stat-label,
 body.light-theme .alumni-batch-tag {
-  color: #000000 !important;
+  color: var(--text-main) !important;
 }
 
 /* Mobile Navigation Sidebar Theme Polish */
 body.light-theme .mobile-nav-sidebar .sidebar-nav-item {
-  color: #000000 !important;
-  -webkit-text-fill-color: #000000 !important;
+  color: var(--text-main) !important;
+  -webkit-text-fill-color: var(--text-main) !important;
 }
 
 body.light-theme .mobile-nav-sidebar .sidebar-nav-item:hover {
-  color: var(--color-ai-orange) !important;
-  -webkit-text-fill-color: var(--color-ai-orange) !important;
+  color: var(--color-ai-orange-hover) !important;
+  -webkit-text-fill-color: var(--color-ai-orange-hover) !important;
   background: rgba(249, 115, 22, 0.08) !important;
 }
 
 body.light-theme .mobile-nav-sidebar .sidebar-nav-item.active {
-  color: var(--color-ai-orange) !important;
-  -webkit-text-fill-color: var(--color-ai-orange) !important;
-  background: rgba(249, 115, 22, 0.08) !important;
+  color: var(--color-ai-indigo) !important;
+  -webkit-text-fill-color: var(--color-ai-indigo) !important;
+  background: rgba(99, 102, 241, 0.1) !important;
+  border-color: rgba(99, 102, 241, 0.18) !important;
   font-weight: 600 !important;
 }
 
@@ -10287,16 +10294,25 @@ svg {
    ========================================================================== */
 .festive-web-banner {
   width: 100%;
-  padding: 0.55rem 1.25rem;
+  padding: 0.55rem 1rem;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
   z-index: 9999;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition: all 0.25s ease;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-style: normal;
+  line-height: 1.4;
+  text-align: center;
+  transition: filter 0.2s ease;
+}
+
+.festive-web-banner:hover {
+  filter: brightness(1.08);
 }
 
 .festive-web-banner.theme-diwali {
@@ -10317,8 +10333,12 @@ svg {
   background: linear-gradient(90deg, #064e3b 0%, #047857 50%, #b45309 100%) !important;
 }
 
+.festive-web-banner.theme-christmas {
+  background: linear-gradient(110deg, #123b30, #1d5b43) !important;
+}
+
 .festive-web-banner.theme-newyear {
-  background: linear-gradient(90deg, #312e81 0%, #6d28d9 50%, #d97706 100%) !important;
+  background: linear-gradient(110deg, #172554, #1e3a5f) !important;
 }
 
 .festive-web-banner.theme-custom {
@@ -10328,7 +10348,7 @@ svg {
 .festive-web-banner-inner {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.55rem;
   flex-wrap: wrap;
   justify-content: center;
   max-width: 1280px;
@@ -10352,69 +10372,31 @@ svg {
   border: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-.festive-web-location {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #38bdf8 !important;
-  -webkit-text-fill-color: #38bdf8 !important;
-  background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(56, 189, 248, 0.35);
-  padding: 0.16rem 0.52rem;
-  border-radius: 9999px;
-  letter-spacing: 0.02em;
-}
-
 .festive-web-title {
-  font-size: 0.86rem;
-  font-weight: 800;
+  font-size: 0.88rem;
+  font-weight: 700;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-.festive-web-banner.theme-freedom .festive-web-title,
-.festive-web-banner.theme-republic .festive-web-title {
-  color: #0f172a !important;
-  -webkit-text-fill-color: #0f172a !important;
-  text-shadow: none;
-}
-
-.festive-web-offer {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #fef08a !important;
-  -webkit-text-fill-color: #fef08a !important;
-  background: rgba(0, 0, 0, 0.4);
-  padding: 0.18rem 0.55rem;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  text-align: left;
 }
 
 .festive-web-cta-btn {
-  background: #090e1a !important;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.3) !important;
-  font-size: 0.74rem;
-  font-weight: 800;
-  padding: 0.28rem 0.75rem;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  margin-left: 0.35rem;
-}
-
-.festive-web-cta-btn:hover {
-  background: #f97316 !important;
-  border-color: #f97316 !important;
-  transform: translateY(-1px);
+  font-style: normal;
 }
 
 @media (max-width: 640px) {
   .festive-web-banner {
-    padding: 0.5rem 0.85rem;
+    padding: 0.5rem 0.65rem;
   }
-  .festive-web-offer {
+  .festive-web-badge {
     display: none;
+  }
+  .festive-web-title {
+    font-size: 0.8rem;
   }
 }

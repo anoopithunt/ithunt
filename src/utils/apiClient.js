@@ -1905,6 +1905,10 @@ export async function fetchFestivalWishFromBackend() {
  */
 export async function updateFestivalWishInBackend(wishData) {
   try {
+    const res = await API.updateFestivalWish(wishData);
+    if (res?.success === false) {
+      return { success: false, error: res.error || 'Failed to save global festival wishes' };
+    }
     try {
       localStorage.setItem('ithunt_festival_wish', JSON.stringify(wishData));
       if (wishData?.isActive) {
@@ -1917,7 +1921,6 @@ export async function updateFestivalWishInBackend(wishData) {
         globalThis.__ithunt_festival_channel.postMessage({ type: 'FESTIVAL_WISH_UPDATED', wish: wishData });
       }
     } catch (e) {}
-    const res = await API.updateFestivalWish(wishData);
     return { success: true, data: res?.data || res || wishData };
   } catch (err) {
     console.warn('Notice saving festival wish to backend:', err?.message || err);

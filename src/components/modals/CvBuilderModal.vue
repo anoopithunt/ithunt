@@ -806,10 +806,9 @@ function handleDownloadCv() {
 <style scoped>
 .cv-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   background: rgba(0, 0, 0, 0.75);
   backdrop-filter: blur(12px);
   z-index: 99999;
@@ -824,9 +823,15 @@ function handleDownloadCv() {
   color: var(--text-main, #f9fafb);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.12));
   border-radius: 18px;
-  width: 100%;
+  width: min(100%, 930px);
   max-width: 930px;
-  max-height: 92vh;
+  max-height: min(92vh, 56rem);
+  max-height: min(92dvh, 56rem);
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+  font-style: normal;
+  font-family: var(--font-body, sans-serif);
   display: flex;
   flex-direction: column;
   box-shadow: 0 25px 65px rgba(0, 0, 0, 0.7), 0 0 40px rgba(99, 102, 241, 0.12);
@@ -841,13 +846,20 @@ function handleDownloadCv() {
 
 /* Header */
 .cv-modal-header {
+  position: relative;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  flex: 0 0 auto;
   padding: 1.25rem 1.75rem 1rem;
   border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   gap: 1rem;
   background: var(--bg-card-subtle, #172033);
+}
+
+.cv-header-title-box {
+  flex: 1 1 20rem;
+  min-width: 0;
 }
 
 .cv-header-badge {
@@ -888,6 +900,8 @@ function handleDownloadCv() {
   gap: 0.5rem;
   flex-shrink: 0;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .cv-preset-btn {
@@ -965,6 +979,8 @@ function handleDownloadCv() {
 .cv-tabs-bar {
   display: flex;
   align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
   padding: 0.5rem 1.75rem;
   background: var(--bg-cyber-dark, #0b0f19);
   border-bottom: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
@@ -990,6 +1006,8 @@ function handleDownloadCv() {
   color: var(--text-muted, #94a3b8);
   cursor: pointer;
   transition: all 0.15s ease;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .cv-tab-item:hover {
@@ -1013,7 +1031,9 @@ function handleDownloadCv() {
 .cv-modal-body {
   padding: 1.5rem 1.75rem;
   overflow-y: auto;
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overscroll-behavior: contain;
   background: var(--bg-card, #111827);
 }
 
@@ -1287,6 +1307,7 @@ function handleDownloadCv() {
   color: #222222;
   width: 100%;
   max-width: 580px;
+  min-width: 0;
   min-height: 720px;
   padding: 2.25rem 2rem;
   box-shadow: 0 15px 45px rgba(0, 0, 0, 0.6);
@@ -1432,6 +1453,7 @@ function handleDownloadCv() {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 0 0 auto;
   padding: 1rem 1.75rem;
   border-top: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   background: var(--bg-cyber-dark, #0b0f19);
@@ -1666,14 +1688,46 @@ function handleDownloadCv() {
 }
 
 /* Mobile Responsiveness */
+@media (max-width: 900px) {
+  .cv-modal-overlay {
+    padding: 0.75rem;
+  }
+
+  .cv-modal-header {
+    flex-wrap: wrap;
+    padding: 1rem 1.25rem 0.85rem;
+  }
+
+  .cv-header-title-box {
+    flex-basis: 100%;
+    padding-right: 2.75rem;
+  }
+
+  .cv-header-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    padding-right: 2.75rem;
+  }
+
+  .cv-close-btn {
+    position: absolute;
+    top: 0.9rem;
+    right: 1rem;
+  }
+
+  .cv-modal-body {
+    padding: 1.25rem;
+  }
+}
+
 @media (max-width: 640px) {
   .cv-modal-overlay {
     padding: 0.5rem;
   }
   .cv-modal-card {
     border-radius: 12px;
-    max-height: 95dvh;
-    max-height: 95vh;
+    max-height: calc(100vh - 1rem) !important;
+    max-height: calc(100dvh - 1rem) !important;
   }
   .form-grid-2, .skills-2col-grid, .paper-skills-grid, .paper-lang-bars-grid {
     grid-template-columns: 1fr;
@@ -1686,6 +1740,7 @@ function handleDownloadCv() {
   .cv-header-actions {
     width: 100%;
     justify-content: flex-start;
+    gap: 0.4rem;
   }
   .cv-tabs-bar {
     padding: 0.4rem 0.75rem;
@@ -1697,8 +1752,8 @@ function handleDownloadCv() {
     padding: 0.75rem 0.5rem;
   }
   .paper-sheet {
-    min-width: 290px;
-    padding: 1.25rem 1rem;
+    min-width: 0;
+    padding: 1.1rem 0.85rem;
   }
   .cv-modal-footer {
     flex-direction: column;
@@ -1716,6 +1771,42 @@ function handleDownloadCv() {
     width: 100%;
     justify-content: center;
     text-align: center;
+  }
+
+  .cv-form-section .flex-between {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .cv-modal-overlay {
+    padding: 0.25rem;
+  }
+
+  .cv-modal-card {
+    max-height: calc(100vh - 0.5rem) !important;
+    max-height: calc(100dvh - 0.5rem) !important;
+  }
+
+  .cv-modal-header,
+  .cv-modal-body,
+  .cv-modal-footer {
+    padding-inline: 0.75rem;
+  }
+
+  .cv-header-title {
+    font-size: 1.15rem;
+  }
+
+  .cv-header-subtitle {
+    font-size: 0.78rem;
+  }
+
+  .cv-preset-btn {
+    font-size: 0.72rem;
+    padding-inline: 0.55rem;
   }
 }
 </style>

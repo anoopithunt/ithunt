@@ -4669,7 +4669,7 @@ onUnmounted(() => {
 }
 
 .hero-highlight-text {
-  background: linear-gradient(135deg, #f97316 0%, #fb923c 45%, #38bdf8 100%);
+  background: var(--gradient-ai-hero);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -5284,10 +5284,10 @@ body.light-theme .highlight-card .card-desc {
 .laptop-bottom-bar {
   width: 100%;
   height: 5px;
-  background: linear-gradient(90deg, #f97316 0%, #06b6d4 50%, #0f766e 100%);
+  background: var(--gradient-ai-hero);
   margin-top: 1rem;
   border-radius: 999px;
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.5);
+  box-shadow: 0 0 12px var(--glow-primary);
 }
 
 .laptop-base {

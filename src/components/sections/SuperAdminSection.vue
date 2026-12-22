@@ -2834,7 +2834,8 @@
                 <option value="diwali">🪔 Diwali (Warm Gold, Amber & Crimson)</option>
                 <option value="holi">🎨 Holi (Vibrant Rainbow Powder)</option>
                 <option value="eid">🌙 Eid (Emerald & Moonlit Gold)</option>
-                <option value="newyear">🎆 New Year (Midnight & Purple Glow)</option>
+                <option value="christmas">🎄 Christmas & New Year (Evergreen)</option>
+                <option value="newyear">🎆 New Year (Midnight & Gold)</option>
                 <option value="republic">🇮🇳 Republic Day (National Pride)</option>
                 <option value="custom">✨ Custom Celebration (Royal Aurora Glow)</option>
               </select>
@@ -5506,14 +5507,27 @@ const DEFAULT_FESTIVAL_PRESETS = {
     locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
     isActive: true
   },
+  christmas: {
+    festivalKey: 'christmas',
+    occasion: 'CHRISTMAS & NEW YEAR 2027',
+    title: '🎄 Merry Christmas & Happy New Year 2027 from IT HUNT!',
+    tagline: 'A season of joy, fresh starts, and bright ideas',
+    message: 'Wishing our students, faculty, and community a joyful Christmas and a bright New Year. May 2027 bring you new skills, meaningful opportunities, and success in every step of your journey.',
+    specialOffer: '',
+    ctaText: 'Explore Courses',
+    ctaAction: 'courses',
+    theme: 'christmas',
+    locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
+    isActive: true
+  },
   newyear: {
     festivalKey: 'newyear',
-    occasion: 'NEW YEAR 2026',
-    title: '🎆 Happy New Year 2026 from IT HUNT!',
-    tagline: 'A New Year of Breakthrough Growth & High-Tech Careers',
-    message: 'Welcome 2026! Make this year the turning point of your career by building real-world software, AI products, and apps. Join our 100% placement-assisted batches.',
-    specialOffer: '🎆 New Year Resolution: Guaranteed 1-on-1 Mentorship & Placement Sprint!',
-    ctaText: 'Explore available programs 🚀',
+    occasion: 'NEW YEAR 2027',
+    title: '🎆 Happy New Year 2027 from IT HUNT!',
+    tagline: 'A fresh year to learn, build, and grow',
+    message: 'Wishing our students, faculty, and community a happy New Year. May 2027 bring fresh opportunities, new skills, and success in every goal you pursue.',
+    specialOffer: '',
+    ctaText: 'Explore Courses',
     ctaAction: 'admission',
     theme: 'newyear',
     locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
@@ -5564,7 +5578,7 @@ const loadInitialFestivalWish = () => {
       }
     }
   } catch (e) {}
-  return { ...DEFAULT_FESTIVAL_PRESETS.diwali };
+  return { ...DEFAULT_FESTIVAL_PRESETS.christmas, isActive: false };
 };
 
 const festivalWishData = ref(loadInitialFestivalWish());
@@ -5612,8 +5626,6 @@ const applyFestivalPreset = (key) => {
       locationScope: preset.locationScope || festivalWishData.value.locationScope || availableLocationScopes.value[0]
     };
     saveFestivalWishes();
-    emailActionMsg.value = `✓ Activated ${preset.occasion} wishes & live across all locations!`;
-    setTimeout(() => { emailActionMsg.value = ''; }, 3500);
   }
 };
 
@@ -5623,27 +5635,23 @@ const handleToggleFestivalCheckbox = () => {
 
 const saveFestivalWishes = async () => {
   isSavingFestival.value = true;
-  try {
-    localStorage.setItem('ithunt_festival_wish', JSON.stringify(festivalWishData.value));
-    if (festivalWishData.value.isActive) {
-      localStorage.removeItem('ithunt_festival_dismissed_until');
-    }
-  } catch (e) {}
-  emit('update-festival-wish', { ...festivalWishData.value });
+  const wishToSave = { ...festivalWishData.value };
+  const previousActiveState = Boolean(props.festivalWish?.isActive);
 
   try {
-    const res = await updateFestivalWishInBackend(festivalWishData.value);
+    const res = await updateFestivalWishInBackend(wishToSave);
     if (res && res.success) {
-      emailActionMsg.value = festivalWishData.value.isActive
-        ? `✓ Festival dynamically saved to Cloud DB & LIVE across ${festivalWishData.value.locationScope || 'all locations'}!`
+      emit('update-festival-wish', wishToSave);
+      emailActionMsg.value = wishToSave.isActive
+        ? `✓ Festival wishes are live across ${wishToSave.locationScope || 'all locations'}.`
         : '✓ Celebration disabled & hidden across all locations and visitor tabs!';
     } else {
-      emailActionMsg.value = festivalWishData.value.isActive
-        ? '✓ Festival wish saved & broadcasted!'
-        : '✓ Celebration disabled across all tabs!';
+      festivalWishData.value.isActive = previousActiveState;
+      emailActionMsg.value = `Could not save festival wishes: ${res?.error || 'Please try again.'}`;
     }
-  } catch (err) {
-    emailActionMsg.value = festivalWishData.value.isActive ? '✓ Festival wish saved!' : '✓ Celebration disabled!';
+  } catch (error) {
+    festivalWishData.value.isActive = previousActiveState;
+    emailActionMsg.value = `Could not save festival wishes: ${error?.message || 'Please try again.'}`;
   } finally {
     isSavingFestival.value = false;
   }
@@ -5686,6 +5694,7 @@ const getFestivalIcon = (theme) => {
   if (theme === 'diwali') return '🪔';
   if (theme === 'holi') return '🎨';
   if (theme === 'eid') return '🌙';
+  if (theme === 'christmas') return '🎄';
   if (theme === 'newyear') return '🎆';
   if (theme === 'custom') return '✨';
   return '🎉';
@@ -12711,8 +12720,12 @@ label {
   background: linear-gradient(90deg, #064e3b 0%, #059669 50%, #d97706 100%) !important;
 }
 
+.preview-simulator-box.theme-christmas .sim-banner-strip {
+  background: linear-gradient(110deg, #123b30, #1d5b43) !important;
+}
+
 .preview-simulator-box.theme-newyear .sim-banner-strip {
-  background: linear-gradient(90deg, #3730a3 0%, #7c3aed 50%, #f59e0b 100%) !important;
+  background: linear-gradient(110deg, #172554, #1e3a5f) !important;
 }
 
 .preview-simulator-box.theme-custom .sim-banner-strip {

@@ -1641,3 +1641,47 @@ body.light-theme .footer-contact-link:hover {
     display: none;
   }
 }
+
+/* Responsive foundation shared across public pages and portal views */
+:root {
+  --site-gutter: clamp(0.875rem, 2.5vw, 1.75rem);
+}
+
+html {
+  scroll-padding-top: calc(var(--navbar-height, 72px) + 1rem);
+}
+
+:is(#app, main, section, article, aside, header, footer, nav) {
+  min-width: 0;
+}
+
+:is(.container, .section-shell, .section, .page-shell) {
+  width: 100%;
+  max-width: 1240px;
+  padding-inline: var(--site-gutter);
+}
+
+:is(.hero-grid, .stats-grid, .services-grid, .feature-grid, .course-grid,
+  .testimonial-grid, .review-grid, .footer-grid, .contact-grid, .about-grid,
+  .admission-grid, .login-grid, .split-grid, .overview-dual-grid,
+  .admin-grid-2col, .form-grid, .form-grid-2, .form-grid-3) > * {
+  min-width: 0;
+}
+
+:is(input, select, textarea, button) {
+  max-width: 100%;
+}
+
+:is(.table-responsive-container, .admin-table-wrap) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 760px) {
+  :is(.form-grid-2, .form-grid-3, .admission-grid-container, .login-grid,
+    .split-grid, .overview-dual-grid, .admin-grid-2col) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

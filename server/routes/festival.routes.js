@@ -72,14 +72,27 @@ export const DEFAULT_FESTIVAL_PRESETS = {
     locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
     isActive: true
   },
+  christmas: {
+    festivalKey: 'christmas',
+    occasion: 'CHRISTMAS & NEW YEAR 2027',
+    title: '🎄 Merry Christmas & Happy New Year 2027 from IT HUNT!',
+    tagline: 'A season of joy, fresh starts, and bright ideas',
+    message: 'Wishing our students, faculty, and community a joyful Christmas and a bright New Year. May 2027 bring you new skills, meaningful opportunities, and success in every step of your journey.',
+    specialOffer: '',
+    ctaText: 'Explore Courses',
+    ctaAction: 'courses',
+    theme: 'christmas',
+    locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
+    isActive: true
+  },
   newyear: {
     festivalKey: 'newyear',
-    occasion: 'NEW YEAR 2026',
-    title: '🎆 Happy New Year 2026 from IT HUNT!',
-    tagline: 'A New Year of Breakthrough Growth & High-Tech Careers',
-    message: 'Welcome 2026! Make this year the turning point of your career by building real-world software, AI products, and apps. Join our 100% placement-assisted batches.',
-    specialOffer: '🎆 New Year Resolution: Guaranteed 1-on-1 Mentorship & Placement Sprint!',
-    ctaText: 'Apply for 2026 Batch 🚀',
+    occasion: 'NEW YEAR 2027',
+    title: '🎆 Happy New Year 2027 from IT HUNT!',
+    tagline: 'A fresh year to learn, build, and grow',
+    message: 'Wishing our students, faculty, and community a happy New Year. May 2027 bring fresh opportunities, new skills, and success in every goal you pursue.',
+    specialOffer: '',
+    ctaText: 'Explore Courses',
     ctaAction: 'admission',
     theme: 'newyear',
     locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
@@ -98,6 +111,17 @@ export const DEFAULT_FESTIVAL_PRESETS = {
     locationScope: 'All Locations & Campuses (Holagarh, Prayagraj & Online)',
     isActive: true
   }
+};
+
+const mergeFestivalPresets = (savedPresets = {}) => {
+  const presets = {
+    ...DEFAULT_FESTIVAL_PRESETS,
+    ...savedPresets
+  };
+  if (savedPresets.newyear?.occasion === 'NEW YEAR 2026') {
+    presets.newyear = DEFAULT_FESTIVAL_PRESETS.newyear;
+  }
+  return presets;
 };
 
 export const AVAILABLE_LOCATION_SCOPES = [
@@ -126,14 +150,47 @@ router.get('/', async (req, res) => {
     } catch (_) {}
 
     const defaultFallbackWish = {
-      ...DEFAULT_FESTIVAL_PRESETS.diwali,
+      ...DEFAULT_FESTIVAL_PRESETS.christmas,
       isActive: false
     };
-    const activeWish = wishSetting?.value || currentMemoryWish || defaultFallbackWish;
-    const presets = {
-      ...DEFAULT_FESTIVAL_PRESETS,
-      ...(presetsSetting?.value || currentMemoryPresets || {})
-    };
+    let activeWish = wishSetting?.value || currentMemoryWish || defaultFallbackWish;
+    const presets = mergeFestivalPresets(presetsSetting?.value || currentMemoryPresets || {});
+
+    const migrationCutoff = Date.parse('2026-12-20T00:00:00.000Z');
+    const savedWishAt = Date.parse(activeWish.updatedAt || wishSetting?.updatedAt || '');
+    if (
+      activeWish.isActive === true &&
+      activeWish.festivalKey === 'diwali' &&
+      Date.now() >= migrationCutoff &&
+      (!Number.isFinite(savedWishAt) || savedWishAt < migrationCutoff)
+    ) {
+      const newYearWish = {
+        ...DEFAULT_FESTIVAL_PRESETS.newyear,
+        isActive: true,
+        locationScope: activeWish.locationScope || AVAILABLE_LOCATION_SCOPES[0],
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        const migratedSetting = await SystemSetting.findOneAndUpdate(
+          {
+            key: FESTIVAL_WISH_SETTING_KEY,
+            'value.festivalKey': 'diwali',
+            'value.isActive': true,
+            'value.updatedAt': activeWish.updatedAt
+          },
+          { $set: { value: newYearWish } },
+          { new: true }
+        ).lean();
+        if (migratedSetting?.value) {
+          activeWish = migratedSetting.value;
+        } else {
+          const latestSetting = await SystemSetting.findOne({ key: FESTIVAL_WISH_SETTING_KEY }).lean();
+          activeWish = latestSetting?.value || activeWish;
+        }
+      } catch (error) {
+        console.error('[API] Could not migrate stale Diwali wish:', error?.message);
+      }
+    }
 
     return res.json({
       success: true,
@@ -147,13 +204,13 @@ router.get('/', async (req, res) => {
   } catch (error) {
     console.error('[API] Error loading festival wish:', error.message);
     const defaultFallbackWish = {
-      ...DEFAULT_FESTIVAL_PRESETS.diwali,
+      ...DEFAULT_FESTIVAL_PRESETS.christmas,
       isActive: false
     };
     return res.status(200).json({
       success: true,
       data: currentMemoryWish || defaultFallbackWish,
-      presets: currentMemoryPresets || DEFAULT_FESTIVAL_PRESETS,
+      presets: mergeFestivalPresets(currentMemoryPresets || {}),
       locationScopes: AVAILABLE_LOCATION_SCOPES,
       fallback: true
     });
@@ -188,26 +245,35 @@ const updateFestivalWishHandler = async (req, res) => {
       updatedAt: new Date().toISOString()
     };
 
-    currentMemoryWish = normalizedWish;
-    let savedWish = normalizedWish;
-
+    let setting;
     try {
-      const setting = await SystemSetting.findOneAndUpdate(
+      setting = await SystemSetting.findOneAndUpdate(
         { key: FESTIVAL_WISH_SETTING_KEY },
         { $set: { value: normalizedWish } },
         { new: true, upsert: true, setDefaultsOnInsert: true }
       ).lean();
-      if (setting?.value) savedWish = setting.value;
     } catch (dbErr) {
-      console.warn('[API] SystemSetting DB update fallback to memory:', dbErr?.message);
+      console.error('[API] Could not persist global festival wishes:', dbErr?.message);
+      return res.status(503).json({
+        success: false,
+        message: 'Global festival wishes could not be saved. Please try again.'
+      });
     }
 
+    if (!setting?.value) {
+      return res.status(503).json({
+        success: false,
+        message: 'Global festival wishes could not be saved. Please try again.'
+      });
+    }
+
+    currentMemoryWish = setting.value;
     return res.json({
       success: true,
       message: normalizedWish.isActive
         ? 'Festival wish dynamically saved and live across all locations!'
         : 'Celebration disabled across all locations and visitor tabs!',
-      data: savedWish
+      data: setting.value
     });
   } catch (error) {
     console.error('[API] Error saving festival wish:', error);
@@ -225,10 +291,7 @@ router.post('/', verifyToken, requireAdmin, updateFestivalWishHandler);
 router.get('/presets', async (req, res) => {
   try {
     const setting = await SystemSetting.findOne({ key: FESTIVAL_PRESETS_SETTING_KEY }).lean().catch(() => null);
-    const presets = {
-      ...DEFAULT_FESTIVAL_PRESETS,
-      ...(setting?.value || {})
-    };
+    const presets = mergeFestivalPresets(setting?.value || {});
     return res.json({ success: true, data: presets });
   } catch (error) {
     return res.json({ success: true, data: DEFAULT_FESTIVAL_PRESETS, fallback: true });
@@ -246,10 +309,7 @@ const updatePresetsHandler = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Valid presets dictionary is required.' });
     }
 
-    const mergedPresets = {
-      ...DEFAULT_FESTIVAL_PRESETS,
-      ...presets
-    };
+    const mergedPresets = mergeFestivalPresets(presets);
 
     const setting = await SystemSetting.findOneAndUpdate(
       { key: FESTIVAL_PRESETS_SETTING_KEY },

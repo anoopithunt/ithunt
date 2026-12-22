@@ -57,30 +57,22 @@
 
 
     <!-- Festive Greeting Announcement Bar (Always Visible on Web Page When Active Across All Locations) -->
-    <div 
+    <button
       v-if="festivalWish && festivalWish.isActive && activeTab !== 'superadmin'" 
+      type="button"
       class="festive-web-banner"
       :class="['theme-' + (festivalWish.theme || 'diwali')]"
       @click="showFestivalModal = true"
-      role="banner"
+      :aria-label="`Open ${festivalWish.occasion || 'festival'} wishes`"
       title="Click to view full celebration greeting and scholarship offer"
     >
       <div class="festive-web-banner-inner">
         <span class="festive-web-icon">{{ getFestivalEmoji(festivalWish.theme) }}</span>
         <span class="festive-web-badge">{{ festivalWish.occasion || 'CELEBRATION' }}</span>
-        <span class="festive-web-location" v-if="festivalWish.locationScope">📍 {{ festivalWish.locationScope }}</span>
         <span class="festive-web-title">{{ festivalWish.title }}</span>
-        <span class="festive-web-offer" v-if="festivalWish.specialOffer">{{ festivalWish.specialOffer }}</span>
-        <button 
-          type="button" 
-          class="festive-web-cta-btn" 
-          @click.stop="showFestivalModal = true"
-          title="Open celebration greeting and scholarship offer"
-        >
-          <span>View Celebration ✨</span>
-        </button>
+        <span class="festive-web-cta-btn">View wishes <span aria-hidden="true">→</span></span>
       </div>
-    </div>
+    </button>
 
     <!-- Navbar Component (Hidden in SuperAdmin mode for dedicated admin experience) -->
     <Navbar 
@@ -558,8 +550,7 @@ import {
   saveStudentAccount,
   updateStudentProfile,
   submitReviewToBackend,
-  fetchFestivalWishFromBackend,
-  updateFestivalWishInBackend
+  fetchFestivalWishFromBackend
 } from './utils/apiClient.js';
 import { sendNielitProjectEmailNotification } from './utils/emailNotifier.js';
 
@@ -612,15 +603,15 @@ const showToast = (message, type = 'success', duration = 4000) => {
 // Festival & Celebration Wishes Broadcast System (SuperAdmin Controlled)
 const DEFAULT_FESTIVAL_WISH = {
   isActive: false,
-  festivalKey: 'diwali',
-  occasion: 'DIWALI (Festival of Lights)',
-  title: '🪔 Shubh Deepawali & Happy Diwali from IT HUNT!',
-  tagline: 'Illuminating Your Career with Knowledge, Code & Technology',
-  message: 'May the divine light of Diwali illuminate your future with endless career opportunities, technical mastery, and good fortune. Wishing all our students, interns, and partners a joyful and prosperous celebration!',
-  specialOffer: '🪔 Diwali Special: Free Certification Voucher & Up to 20% Course Discount!',
-  ctaText: 'Explore Courses & Batches 🪔',
+  festivalKey: 'christmas',
+  occasion: 'CHRISTMAS & NEW YEAR 2027',
+  title: '🎄 Merry Christmas & Happy New Year 2027 from IT HUNT!',
+  tagline: 'A season of joy, fresh starts, and bright ideas',
+  message: 'Wishing our students, faculty, and community a joyful Christmas and a bright New Year. May 2027 bring you new skills, meaningful opportunities, and success in every step of your journey.',
+  specialOffer: '',
+  ctaText: 'Explore Courses',
   ctaAction: 'courses',
-  theme: 'diwali'
+  theme: 'christmas'
 };
 
 const getStoredFestivalWish = () => {
@@ -639,6 +630,7 @@ const getFestivalEmoji = (theme) => {
   if (theme === 'diwali') return '🪔';
   if (theme === 'holi') return '🎨';
   if (theme === 'eid') return '🌙';
+  if (theme === 'christmas') return '🎄';
   if (theme === 'newyear') return '🎆';
   if (theme === 'custom') return '✨';
   return '🎉';
@@ -672,22 +664,6 @@ const syncFestivalWishState = (newWish) => {
   if (!festivalWish.value.isActive) {
     showFestivalModal.value = false;
   }
-};
-
-const broadcastFestivalWish = (wish) => {
-  try {
-    if (!festivalChannel && typeof BroadcastChannel !== 'undefined') {
-      festivalChannel = new BroadcastChannel('ithunt_festival_sync');
-      festivalChannel.onmessage = (event) => {
-        if (event.data?.type === 'FESTIVAL_WISH_UPDATED' && event.data.wish) {
-          syncFestivalWishState(event.data.wish);
-        }
-      };
-    }
-    if (festivalChannel) {
-      festivalChannel.postMessage({ type: 'FESTIVAL_WISH_UPDATED', wish });
-    }
-  } catch (e) {}
 };
 
 const handleStorageChange = (e) => {
@@ -730,23 +706,11 @@ const loadFestivalSettings = async () => {
   }
 };
 
-const handleUpdateFestivalWish = async (updated) => {
+const handleUpdateFestivalWish = (updated) => {
   festivalWish.value = { ...updated };
   if (!festivalWish.value.isActive) {
     showFestivalModal.value = false;
   }
-  try {
-    localStorage.setItem('ithunt_festival_wish', JSON.stringify(festivalWish.value));
-    if (festivalWish.value.isActive) {
-      localStorage.removeItem('ithunt_festival_dismissed_until');
-    }
-  } catch (e) {}
-
-  // Broadcast instantly to all other open tabs/windows
-  broadcastFestivalWish(festivalWish.value);
-
-  // Save dynamically to Cloud Database (MongoDB Atlas) so it is live across all visitor locations
-  await updateFestivalWishInBackend(festivalWish.value);
   if (festivalWish.value.isActive) {
     showToast(`🎉 ${updated.occasion || 'Festival'} celebration is now LIVE across all locations!`, 'success');
   } else {

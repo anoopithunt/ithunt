@@ -124,6 +124,9 @@ body.light-theme {
   --text-dim: #6b7280;
 
   /* High-Contrast Brand Accents on Light Surfaces */
+  --color-ai-indigo: #4f46e5;
+  --color-ai-violet: #7c3aed;
+  --color-ai-blue: #2563eb;
   --color-ai-cyan: #0284c7;
   --color-ai-cyan-hover: #0369a1;
   --color-ai-yellow: #d97706;

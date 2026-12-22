@@ -130,14 +130,14 @@ const dismissForSession = ref(false);
 const currentWish = computed(() => {
   const w = props.wish || {};
   return {
-    title: w.title || '🪔 Shubh Deepawali & Happy Diwali from IT HUNT!',
-    occasion: w.occasion || 'DIWALI (Festival of Lights)',
-    tagline: w.tagline || 'Illuminating Your Career with Knowledge, Code & Technology',
-    message: w.message || 'May the divine light of Diwali illuminate your future with endless career opportunities, technical mastery, and good fortune. Wishing all our students, interns, and partners a joyful and prosperous celebration!',
-    specialOffer: w.specialOffer || '🪔 Diwali Special: Free Certification Voucher & Up to 20% Course Discount!',
-    ctaText: w.ctaText || 'Explore Courses & Batches 🪔',
-    ctaAction: w.ctaAction || 'courses',
-    theme: w.theme || 'diwali',
+    title: w.title || '🎆 Happy New Year 2027 from IT HUNT!',
+    occasion: w.occasion || 'NEW YEAR 2027',
+    tagline: w.tagline || 'A fresh year to learn, build, and grow',
+    message: w.message || 'Wishing our students, faculty, and community a happy New Year. May 2027 bring fresh opportunities, new skills, and success in every goal you pursue.',
+    specialOffer: w.specialOffer ?? '',
+    ctaText: w.ctaText || 'Explore Courses',
+    ctaAction: w.ctaAction || 'admission',
+    theme: w.theme || 'newyear',
     locationScope: w.locationScope || 'All Locations & Campuses (Holagarh, Prayagraj & Online)'
   };
 });
@@ -148,6 +148,7 @@ const festivalIcon = computed(() => {
   if (theme === 'diwali') return '🪔';
   if (theme === 'holi') return '🎨';
   if (theme === 'eid') return '🌙';
+  if (theme === 'christmas') return '🎄';
   if (theme === 'newyear') return '🎆';
   return '🎉';
 });
@@ -158,6 +159,7 @@ const festivalMainSymbol = computed(() => {
   if (theme === 'diwali') return '🪔';
   if (theme === 'holi') return '🎨';
   if (theme === 'eid') return '🌙';
+  if (theme === 'christmas') return '🎄';
   if (theme === 'newyear') return '✨';
   return '🎉';
 });
@@ -348,15 +350,25 @@ onUnmounted(() => {
   border: 1px solid rgba(52, 211, 153, 0.45);
 }
 
-/* Theme 5: New Year (Midnight & Purple Spark) */
+/* Holiday themes */
+.theme-christmas .festive-banner-strip {
+  background: linear-gradient(110deg, #123b30, #1d5b43) !important;
+  border-bottom: 2px solid rgba(220, 38, 38, 0.55);
+}
+.theme-christmas .festive-badge {
+  background: #102b24 !important;
+  color: #f0fdf4 !important;
+  border: 1px solid rgba(220, 38, 38, 0.4);
+}
+
 .theme-newyear .festive-banner-strip {
-  background: linear-gradient(90deg, #312e81 0%, #6d28d9 50%, #d97706 100%) !important;
-  border-bottom: 2px solid rgba(109, 40, 217, 0.5);
+  background: linear-gradient(110deg, #172554, #1e3a5f) !important;
+  border-bottom: 2px solid rgba(234, 179, 8, 0.55);
 }
 .theme-newyear .festive-badge {
   background: #0f172a !important;
-  color: #e0e7ff !important;
-  border: 1px solid rgba(199, 210, 254, 0.4);
+  color: #fef9c3 !important;
+  border: 1px solid rgba(234, 179, 8, 0.4);
 }
 
 /* Theme 6: Custom Celebration (Royal Aurora Glow) */

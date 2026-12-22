@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildPendingAdmissionRecord } from '../services/admissionSubmission.js';
 import { dbAdapter } from '../services/dbAdapter.js';
+import { SystemSetting } from '../models/SystemSetting.js';
 
 process.env.JWT_SECRET ||= 'test-only-jwt-secret-with-at-least-32-bytes';
 
@@ -75,6 +76,153 @@ test('festival read routes remain public', () => {
     const middleware = findRoute(festivalModule.default, path, 'get');
     assert.equal(middleware.includes('verifyToken'), false);
     assert.equal(middleware.includes('requireAdmin'), false);
+  }
+});
+
+test('festival wishes report global-off only after the setting is persisted', async () => {
+  const layer = festivalModule.default.stack.find(item =>
+    item.route?.path === '/' && item.route.methods.put
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const originalFindOneAndUpdate = SystemSetting.findOneAndUpdate;
+  const response = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  SystemSetting.findOneAndUpdate = () => ({
+    lean: async () => ({ value: { isActive: false } })
+  });
+
+  try {
+    await handler({ body: { isActive: false } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.data.isActive, false);
+  } finally {
+    SystemSetting.findOneAndUpdate = originalFindOneAndUpdate;
+  }
+});
+
+test('festival wish updates fail when global persistence is unavailable', async () => {
+  const layer = festivalModule.default.stack.find(item =>
+    item.route?.path === '/' && item.route.methods.put
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const originalFindOneAndUpdate = SystemSetting.findOneAndUpdate;
+  const response = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  SystemSetting.findOneAndUpdate = () => ({
+    lean: async () => {
+      throw new Error('database unavailable');
+    }
+  });
+
+  try {
+    await handler({ body: { isActive: false } }, response);
+    assert.equal(response.statusCode, 503);
+    assert.equal(response.body.success, false);
+  } finally {
+    SystemSetting.findOneAndUpdate = originalFindOneAndUpdate;
+  }
+});
+
+test('stale active Diwali settings migrate to the current New Year greeting', async () => {
+  const layer = festivalModule.default.stack.find(item =>
+    item.route?.path === '/' && item.route.methods.get
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const originalFindOne = SystemSetting.findOne;
+  const originalFindOneAndUpdate = SystemSetting.findOneAndUpdate;
+  let savedWish = {
+    festivalKey: 'diwali',
+    isActive: true,
+    updatedAt: '2026-11-27T09:56:25.628Z'
+  };
+  const response = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  SystemSetting.findOne = ({ key }) => ({
+    lean: async () => key === 'festival_wish' ? { value: savedWish } : null
+  });
+  SystemSetting.findOneAndUpdate = (_filter, update) => ({
+    lean: async () => {
+      savedWish = update.$set.value;
+      return { value: savedWish };
+    }
+  });
+
+  try {
+    await handler({}, response);
+    assert.equal(response.body.data.festivalKey, 'newyear');
+    assert.match(response.body.data.title, /2027/);
+    assert.equal(response.body.data.specialOffer, '');
+  } finally {
+    SystemSetting.findOne = originalFindOne;
+    SystemSetting.findOneAndUpdate = originalFindOneAndUpdate;
+  }
+});
+
+test('stale disabled festival settings remain off', async () => {
+  const layer = festivalModule.default.stack.find(item =>
+    item.route?.path === '/' && item.route.methods.get
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const originalFindOne = SystemSetting.findOne;
+  const originalFindOneAndUpdate = SystemSetting.findOneAndUpdate;
+  const response = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  SystemSetting.findOne = ({ key }) => ({
+    lean: async () => key === 'festival_wish'
+      ? { value: { festivalKey: 'diwali', isActive: false, updatedAt: '2026-11-27T09:56:25.628Z' } }
+      : null
+  });
+  SystemSetting.findOneAndUpdate = () => {
+    assert.fail('Disabled settings must not be migrated');
+  };
+
+  try {
+    await handler({}, response);
+    assert.equal(response.body.data.festivalKey, 'diwali');
+    assert.equal(response.body.data.isActive, false);
+  } finally {
+    SystemSetting.findOne = originalFindOne;
+    SystemSetting.findOneAndUpdate = originalFindOneAndUpdate;
   }
 });
 
