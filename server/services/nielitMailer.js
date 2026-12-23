@@ -479,6 +479,7 @@ export async function sendNielitProjectEmail(projectRecord) {
   const { user: smtpUser, pass: smtpPass } = getSmtpCredentials();
   const adminRecipients = getAdminRecipients();
   const resendKey = (process.env.RESEND_API_KEY || '').trim();
+  const providerErrors = [];
 
   // ── Try Gmail SMTP ─────────────────────────────────────────────────────────
   if (smtpUser && smtpPass) {
@@ -519,6 +520,7 @@ export async function sendNielitProjectEmail(projectRecord) {
       console.log(`✅ NIELIT emails sent via Gmail SMTP (PDF attached: ${!!pdfBuffer})`);
       return { success: true, method: 'smtp', pdfAttached: !!pdfBuffer };
     } catch (smtpErr) {
+      providerErrors.push(`Gmail SMTP: ${smtpErr.message}`);
       console.warn('⚠ Gmail SMTP failed:', smtpErr.message, '— trying Resend...');
     }
   }
@@ -555,8 +557,20 @@ export async function sendNielitProjectEmail(projectRecord) {
       console.log(`✅ NIELIT emails sent via Resend (PDF attached: ${!!pdfBuffer})`);
       return { success: true, method: 'resend', pdfAttached: !!pdfBuffer };
     } catch (resendErr) {
+      providerErrors.push(`Resend: ${resendErr.message}`);
       console.warn('⚠ Resend failed:', resendErr.message);
     }
+  }
+
+  if ((smtpUser && smtpPass) || resendKey) {
+    const error = providerErrors.join('; ') || 'Configured email providers could not deliver the message.';
+    console.error(`[NIELIT Email] Delivery failed: ${error}`);
+    return {
+      success: false,
+      method: 'failed',
+      pdfAttached: false,
+      error
+    };
   }
 
   // ── No credentials configured ──────────────────────────────────────────────
