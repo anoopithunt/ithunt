@@ -43,7 +43,7 @@
 
     <!-- WhatsApp Floating CTA (Hidden in SuperAdmin console) -->
     <a
-      v-if="activeTab !== 'superadmin'"
+      v-if="false"
       :href="'https://wa.me/' + (content.contact?.whatsapp || '919795771806') + '?text=Hello%20IT%20HUNT%20Team%2C%20I%20want%20to%20know%20more%20about%20your%20internship%20programs.'" 
       target="_blank" 
       rel="noopener noreferrer"
@@ -58,7 +58,7 @@
 
     <!-- Festive Greeting Announcement Bar (Always Visible on Web Page When Active Across All Locations) -->
     <button
-      v-if="festivalWish && festivalWish.isActive && activeTab !== 'superadmin'" 
+      v-if="false"
       type="button"
       class="festive-web-banner"
       :class="['theme-' + (festivalWish.theme || 'diwali')]"
@@ -76,7 +76,7 @@
 
     <!-- Navbar Component (Hidden in SuperAdmin mode for dedicated admin experience) -->
     <Navbar 
-      v-if="activeTab !== 'superadmin'"
+      v-if="false"
       :content="content" 
       :activeTab="activeTab" 
       :studentUser="studentUser" 
@@ -249,7 +249,7 @@
         <NielitProjectSection 
           v-else-if="activeTab === 'nielit-project'" 
           key="nielit-project"
-          @cancel-submission="setTab('home')"
+          @cancel-submission="setTab('nielit-project')"
           @submit-nielit-project="submitNielitProject" 
         />
       </Transition>
@@ -473,8 +473,8 @@
     </div>
 
     <!-- Footer Component with Legal PDF Triggers -->
-    <Footer 
-      v-if="!isAdminLoggedIn && activeTab !== 'superadmin' && activeTab !== 'login'"
+    <Footer
+      v-if="false"
       :content="content" 
       :activeTab="activeTab"
       @set-tab="setTab" 
@@ -485,7 +485,7 @@
 
     <!-- Floating Back to Top Action Button -->
     <button 
-      v-if="activeTab !== 'superadmin'"
+      v-if="false"
       class="floating-back-to-top" 
       :class="{ visible: showBackToTop }" 
       @click="scrollToTop" 
@@ -784,20 +784,7 @@ const studentUser = ref(storedStudent);
 
 // Compute default initial tab based on logged in user session (persists across hard refresh)
 const computeInitialTab = () => {
-  if (typeof window !== 'undefined' && window.location.hash) {
-    const rawHash = window.location.hash.replace('#', '').toLowerCase().trim();
-    if (rawHash === 'admission' || rawHash === 'admisson') return 'admission';
-    if (rawHash === 'login') return 'login';
-    if (rawHash === 'superadmin' || rawHash === 'admin') return storedAdmin ? 'superadmin' : 'login';
-    if (rawHash === 'student-portal' || rawHash === 'student') return storedStudent ? 'student-portal' : 'login';
-    if (['home', 'internships', 'courses', 'careers', 'reviews', 'testimonials', 'events', 'nielit-project'].includes(rawHash)) {
-      return rawHash;
-    }
-  }
-  // If user is already logged in, default directly to their dedicated dashboard
-  if (storedAdmin) return 'superadmin';
-  if (storedStudent) return 'student-portal';
-  return 'home';
+  return 'nielit-project';
 };
 
 const activeTab = ref(computeInitialTab());
@@ -1192,6 +1179,7 @@ const triggerConfetti = () => {
 
 // Methods
 const setTab = (tab) => {
+  tab = 'nielit-project';
   // Prevent unauthorized users from accessing the SuperAdmin/Staff console
   if (tab === 'superadmin') {
     const user = adminUser.value;
@@ -1924,20 +1912,12 @@ watch(activeTab, (newTab) => {
 // Synchronize tab view when browser back/forward history is triggered
 const handlePopState = () => {
   if (typeof window === 'undefined') return;
-  const rawHash = (window.location.hash || '').replace('#', '').toLowerCase().trim();
-  if (!rawHash || rawHash === 'home') {
-    activeTab.value = 'home';
-  } else if (['internships', 'courses', 'events', 'testimonials', 'reviews', 'careers', 'admission', 'login', 'nielit-project'].includes(rawHash)) {
-    activeTab.value = rawHash;
-  } else if (rawHash === 'superadmin' || rawHash === 'admin') {
-    activeTab.value = isAdminLoggedIn.value ? 'superadmin' : 'login';
-  } else if (rawHash === 'student-portal' || rawHash === 'student') {
-    activeTab.value = studentUser.value ? 'student-portal' : 'login';
-  }
+  activeTab.value = 'nielit-project';
 };
 
 onMounted(() => {
   document.body.classList.add('light-theme');
+  activeTab.value = 'nielit-project';
 
   window.addEventListener('scroll', handleScroll, { passive: true });
   handleScroll();
@@ -1998,28 +1978,7 @@ onMounted(() => {
     }
   } catch (e) {}
 
-  // If user arrived with a hash (e.g. #admission, #courses, #internships, #nielit-project), open corresponding view
-  if (window.location.hash) {
-    const rawHash = window.location.hash.replace('#', '').toLowerCase().trim();
-    if (rawHash === 'admission' || rawHash === 'admisson') {
-      activeTab.value = 'admission';
-    } else if (rawHash === 'login') {
-      activeTab.value = 'login';
-    } else if (rawHash === 'superadmin' || rawHash === 'admin') {
-      activeTab.value = isAdminLoggedIn.value ? 'superadmin' : 'login';
-    } else if (rawHash === 'student-portal' || rawHash === 'student') {
-      activeTab.value = studentUser.value ? 'student-portal' : 'login';
-    } else if (['home', 'internships', 'courses', 'careers', 'reviews', 'testimonials', 'events', 'nielit-project'].includes(rawHash)) {
-      activeTab.value = rawHash;
-    }
-  } else {
-    // If no explicit hash in URL, ensure logged in users open their dashboard by default even on hard refresh
-    if (isAdminLoggedIn.value && activeTab.value === 'home') {
-      activeTab.value = 'superadmin';
-    } else if (studentUser.value && activeTab.value === 'home') {
-      activeTab.value = 'student-portal';
-    }
-  }
+  activeTab.value = 'nielit-project';
 
   // Bind browser history navigation
   window.addEventListener('popstate', handlePopState);
@@ -2119,3 +2078,63 @@ onUnmounted(() => {
   if (revealObserver) revealObserver.disconnect();
 });
 </script>
+<style>
+.skip-link,
+.scroll-progress-bar,
+.starfield-wrapper,
+.ambient-glow-container,
+.subtle-bg-gradient,
+.whatsapp-float-btn,
+.festive-web-banner,
+.navbar-header,
+.floating-back-to-top,
+.toast-stack {
+  display: none !important;
+}
+
+#main-content {
+  min-height: 100vh;
+  padding: 0;
+}
+
+.nielit-project-section {
+  min-height: 100vh;
+  padding: 1.25rem 0 !important;
+}
+
+.nielit-project-section .nielit-container {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.nielit-project-section .page-header {
+  margin-bottom: 0.75rem;
+}
+
+.nielit-project-section .modal-badge-pill,
+.nielit-project-section .page-subtitle,
+.nielit-project-section .nielit-hindi-watermark {
+  display: none;
+}
+
+.nielit-project-section .page-title {
+  margin: 0 0 0.75rem;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  text-align: center;
+}
+
+.nielit-project-section .nielit-steps-pill-strip {
+  margin-top: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+@media (max-width: 640px) {
+  .nielit-project-section {
+    padding: 0.75rem 0 !important;
+  }
+
+  .nielit-project-section .nielit-container {
+    width: min(100% - 1.5rem, 980px);
+  }
+}
+</style>
