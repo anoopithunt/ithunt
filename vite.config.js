@@ -1,37 +1,9 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
-import tailwindcss from '@tailwindcss/vite';
 import { fileURLToPath, URL } from 'node:url';
-import { spawn } from 'node:child_process';
-import net from 'node:net';
 
-let backendProcess;
-let backendStartup;
-
-function autoBackendPlugin() {
-  return {
-    name: 'auto-backend-server',
-    configureServer() {
-      if (backendStartup) return;
-      backendStartup = new Promise(resolve => {
-        const socket = net.createConnection({ port: 3000, host: '127.0.0.1' });
-        socket.once('connect', () => { socket.destroy(); resolve(); });
-        socket.once('error', () => {
-          socket.destroy();
-          backendProcess = spawn('node', ['--watch', 'server/server.js'], { stdio: 'inherit', shell: true });
-          backendProcess.once('exit', () => { backendProcess = undefined; });
-          resolve();
-        });
-      });
-    },
-    closeBundle() {
-      if (backendProcess && !backendProcess.killed) backendProcess.kill();
-    }
-  };
-}
-
-export default defineConfig(({ command }) => ({
-  plugins: [vue(), tailwindcss(), ...(command === 'serve' ? [autoBackendPlugin()] : [])],
+export default defineConfig(() => ({
+  plugins: [vue()],
   resolve: { 
     alias: { 
       '@': fileURLToPath(new URL('./src', import.meta.url))

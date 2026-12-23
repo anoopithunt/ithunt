@@ -454,7 +454,6 @@
 
 <script setup>
 import { ref, computed } from 'vue';
-import { saveNielitProjectRecord } from '@/utils/apiClient';
 
 const props = defineProps({
   initialData: {
