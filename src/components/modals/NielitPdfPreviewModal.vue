@@ -575,7 +575,7 @@ onUnmounted(() => {
 
 <style scoped>
 .secure-preview-overlay {
-  background: rgba(15, 23, 42, 0.92);
+  background: rgba(53, 78, 68, 0.72);
   backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
@@ -587,8 +587,8 @@ onUnmounted(() => {
   width: 96vw;
   max-width: 1050px;
   height: 94vh;
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: #f2f8e7;
+  border: 1px solid #d9e6bd;
   border-radius: 16px;
   display: flex;
   flex-direction: column;
@@ -602,8 +602,8 @@ onUnmounted(() => {
 }
 
 .security-banner {
-  background: linear-gradient(135deg, #1e293b, #0f172a);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: linear-gradient(135deg, #f7fbed, #fff6c8);
+  border-bottom: 1px solid #dce7c2;
   padding: 0.85rem 1.25rem;
   display: flex;
   align-items: center;
@@ -616,7 +616,7 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #f8fafc;
+  color: #2f4b42;
 }
 
 .security-lock-icon {
@@ -625,14 +625,14 @@ onUnmounted(() => {
 
 .security-subtext {
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: #738278;
   margin-top: 0.15rem;
 }
 
 .page-nav-capsule {
   display: flex;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #fff;
+  border: 1px solid #d8e3c3;
   border-radius: 999px;
   padding: 0.25rem;
   gap: 0.35rem;
@@ -641,7 +641,7 @@ onUnmounted(() => {
 .page-nav-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
+  color: #718278;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -651,9 +651,9 @@ onUnmounted(() => {
 }
 
 .page-nav-btn.active, .page-nav-btn:hover {
-  background: #f97316;
+  background: #36b78f;
   color: #ffffff;
-  box-shadow: 0 0 10px rgba(249, 115, 22, 0.4);
+  box-shadow: 0 4px 12px rgba(54, 183, 143, 0.24);
 }
 
 .secure-pages-scroll-viewport {
@@ -664,7 +664,9 @@ onUnmounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 2rem;
-  background: #020617;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(255, 217, 68, 0.14), transparent 14rem),
+    #eaf3d9;
   user-select: none;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -672,9 +674,9 @@ onUnmounted(() => {
 }
 
 .page-section-header {
-  background: rgba(249, 115, 22, 0.15);
-  color: #f97316;
-  border: 1px solid rgba(249, 115, 22, 0.35);
+  background: #fff3b2;
+  color: #65752c;
+  border: 1px solid #e1cf72;
   padding: 0.4rem 1.1rem;
   border-radius: 999px;
   font-size: 0.8rem;
@@ -710,8 +712,8 @@ onUnmounted(() => {
 }
 
 .secure-preview-footer {
-  background: #0f172a;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #f7fbf0;
+  border-top: 1px solid #dce7c2;
   padding: 0.85rem 1.25rem;
   display: flex;
   align-items: center;

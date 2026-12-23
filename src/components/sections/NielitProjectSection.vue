@@ -1177,4 +1177,232 @@ select.form-control option {
   color: #94a3b8;
   font-weight: 600;
 }
+
+/* MoneyMath-inspired light finance theme */
+.nielit-project-section {
+  min-height: 100vh;
+  padding: 2.5rem 1rem 3.5rem !important;
+  background:
+    radial-gradient(circle at 8% 16%, rgba(255, 217, 68, 0.22) 0 5px, transparent 6px),
+    radial-gradient(circle at 92% 24%, rgba(54, 183, 143, 0.16) 0 7px, transparent 8px),
+    linear-gradient(135deg, rgba(183, 210, 91, 0.12), rgba(255, 255, 255, 0.78)),
+    #edf8df;
+  background-size: 34px 34px, 42px 42px, auto, auto;
+  color: #1f2d2a;
+}
+
+.nielit-project-section::before {
+  width: 320px;
+  height: 320px;
+  top: 1.5rem;
+  right: 3%;
+  left: auto;
+  transform: none;
+  border: 20px solid rgba(54, 183, 143, 0.08);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, rgba(255, 217, 68, 0.25) 0 42px, transparent 43px),
+    transparent;
+}
+
+.nielit-container {
+  position: relative;
+  max-width: 980px;
+}
+
+.page-header {
+  margin-bottom: 1.25rem;
+}
+
+.modal-badge-pill {
+  background: #fff5b8;
+  border: 1px solid #e4c84c;
+  color: #61751d;
+  box-shadow: 0 6px 18px rgba(95, 120, 46, 0.08);
+}
+
+.pulse-dot {
+  background: #36b78f;
+  box-shadow: 0 0 10px rgba(54, 183, 143, 0.7);
+}
+
+.page-title {
+  color: #1f3b34;
+  font-size: clamp(2rem, 5vw, 3.15rem);
+  max-width: 760px;
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, #36b78f 0%, #71872d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.page-subtitle {
+  color: #5d716a;
+  max-width: 720px;
+  margin-bottom: 1.25rem;
+}
+
+.nielit-steps-pill-strip {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid #d7e7b5;
+  box-shadow: 0 10px 30px rgba(71, 99, 64, 0.09);
+}
+
+.step-pill {
+  color: #718278;
+}
+
+.step-pill:hover:not(.active) {
+  color: #35564b;
+  background: #f4f9e8;
+}
+
+.step-num {
+  background: #edf5dc;
+  color: #718278;
+}
+
+.step-pill.active {
+  background: #36b78f;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(54, 183, 143, 0.24);
+}
+
+.step-pill.done {
+  color: #71872d;
+}
+
+.step-pill.done .step-num {
+  background: #f1f5c7;
+  color: #71872d;
+}
+
+.step-divider {
+  background: #d8e4c3;
+}
+
+.form-section-group {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #dce8c7;
+  border-left: 8px solid #36b78f;
+  box-shadow: 0 22px 55px rgba(73, 104, 67, 0.12);
+  backdrop-filter: none;
+}
+
+.form-section-header {
+  border-bottom: 1px solid #e7eedb;
+}
+
+.section-icon-badge {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff1a6;
+  border: 1px solid #ecd96e;
+  filter: none;
+}
+
+.form-section-heading {
+  color: #25473e;
+}
+
+.form-section-sub {
+  color: #74857f;
+}
+
+.section-badge-req {
+  color: #71872d;
+  background: #f2f5ca;
+  border: 1px solid #dde49a;
+}
+
+.form-label {
+  color: #496158;
+}
+
+.form-control {
+  background: #fbfdf7 !important;
+  border: 1.5px solid #cad9b6 !important;
+  color: #243b34 !important;
+  border-radius: 10px !important;
+  box-shadow: 0 3px 10px rgba(69, 99, 59, 0.04) inset !important;
+  backdrop-filter: none;
+}
+
+.form-control::placeholder {
+  color: #98a79f !important;
+}
+
+.form-control:focus,
+.form-control:hover {
+  background: #ffffff !important;
+  border-color: #36b78f !important;
+}
+
+.form-control:focus {
+  box-shadow: 0 0 0 4px rgba(54, 183, 143, 0.12) !important;
+}
+
+select.form-control {
+  background: #fff !important;
+  border: 1.5px solid #cad9b6 !important;
+  color: #243b34 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+select.form-control option {
+  background: #fff;
+  color: #243b34;
+}
+
+.doc-guarantee-ribbon {
+  background: linear-gradient(135deg, #eff8df 0%, #fff8cf 100%);
+  border: 1px solid #d8e5ad;
+}
+
+.doc-guarantee-title {
+  color: #4d722f;
+}
+
+.doc-guarantee-sub {
+  color: #718278;
+}
+
+.modal-actions-bar {
+  border-top: 1px solid #e7eedb;
+}
+
+.modal-cancel-btn {
+  background: #f5f8ef;
+  border: 1px solid #d7e2c8;
+  color: #52675f;
+}
+
+.modal-cancel-btn:hover {
+  background: #edf4df;
+}
+
+.modal-submit-btn {
+  background: linear-gradient(135deg, #36b78f 0%, #2b9b78 100%);
+  box-shadow: 0 8px 20px rgba(54, 183, 143, 0.22);
+}
+
+.modal-submit-btn:hover {
+  box-shadow: 0 10px 24px rgba(54, 183, 143, 0.28);
+}
+
+.nielit-hindi-watermark .hindi-trust-heading {
+  color: #36b78f;
+  text-shadow: none;
+}
+
+.nielit-hindi-watermark .hindi-trust-sub {
+  color: #718278;
+}
 </style>

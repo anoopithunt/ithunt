@@ -42,7 +42,12 @@ body,
 }
 
 body {
-  background: #f8fafc;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255, 214, 63, 0.18), transparent 18rem),
+    radial-gradient(circle at 88% 82%, rgba(54, 183, 143, 0.12), transparent 22rem),
+    #edf8df;
+  color: #1f2d2a;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .nielit-app {
