@@ -58,8 +58,26 @@
 
       <!-- Footer Action Bar -->
       <div class="secure-preview-footer">
-        <div class="security-status-lbl">
-          <span>✓ Transmitted to Admin (softtechithunt@gmail.com)</span>
+        <div
+          class="security-status-lbl"
+          :class="{
+            'email-status-sent': emailStatus?.success,
+            'email-status-failed': emailStatus && !emailStatus.success,
+            'email-status-pending': !emailStatus
+          }"
+          role="status"
+          aria-live="polite"
+        >
+          <span v-if="!emailStatus">Email delivery status is being checked…</span>
+          <span v-else-if="emailStatus.success">
+            ✓ Email sent via {{ emailStatus.method || 'email provider' }}.
+            {{ emailStatus.pdfAttached ? 'PDF attached for the institute.' : '' }}
+          </span>
+          <span v-else>
+            Email not sent.
+            {{ emailStatus.error || 'Check the server email configuration.' }}
+            Configure SMTP_USER and SMTP_PASS, or RESEND_API_KEY, on the backend.
+          </span>
         </div>
         <button class="btn-primary" @click="$emit('close')">
           <span>Done & Close Preview ✕</span>
@@ -78,6 +96,10 @@ const props = defineProps({
   projectData: {
     type: Object,
     required: true
+  },
+  emailStatus: {
+    type: Object,
+    default: null
   }
 });
 
@@ -721,9 +743,21 @@ onUnmounted(() => {
 }
 
 .security-status-lbl {
-  color: #34d399;
+  color: #718278;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.email-status-sent {
+  color: #21835f;
+}
+
+.email-status-failed {
+  color: #a43a2f;
+}
+
+.email-status-pending {
+  color: #718278;
 }
 
 @media print {

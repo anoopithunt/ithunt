@@ -7,6 +7,7 @@
     <NielitPdfPreviewModal
       v-if="showPdfPreview"
       :projectData="submittedProject"
+      :emailStatus="emailStatus"
       @close="showPdfPreview = false"
     />
   </main>
@@ -20,15 +21,21 @@ import { saveNielitProject } from './utils/nielitApiClient.js';
 
 const showPdfPreview = ref(false);
 const submittedProject = ref({});
+const emailStatus = ref(null);
 
 const openPdfPreview = async (project) => {
   submittedProject.value = project;
+  emailStatus.value = null;
   showPdfPreview.value = true;
 
   try {
-    await saveNielitProject(project);
+    const response = await saveNielitProject(project);
+    emailStatus.value = response.email || {
+      success: false,
+      error: 'The server did not return an email delivery status.'
+    };
   } catch (error) {
-    console.warn(error.message);
+    emailStatus.value = { success: false, error: error.message };
   }
 };
 </script>
