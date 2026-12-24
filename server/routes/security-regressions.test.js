@@ -493,3 +493,122 @@ test('student password reset by SuperAdmin rejects attempting to reset administr
     Object.assign(dbAdapter, original);
   }
 });
+
+test('authenticated student profile combines account, admission, and student details without exposing password', async () => {
+  const layer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/profile' && item.route.methods.get
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const originalFindById = dbAdapter.findById;
+  const records = {
+    students: { id: 'ITH-TEST-1', email: 'student@example.com', name: 'Student', phone: '123' },
+    admissions: { id: 'ITH-TEST-1', email: 'student@example.com', address: 'Holagarh', fatherName: 'Parent' },
+    users: { id: 'user-id', email: 'student@example.com', password: 'hashed-password', course: 'NIELIT' }
+  };
+  dbAdapter.findById = async collection => records[collection] || null;
+
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    await handler({ user: { id: 'user-id', email: 'student@example.com', role: 'student', name: 'Student' } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.data.name, 'Student');
+    assert.equal(response.body.data.address, 'Holagarh');
+    assert.equal(response.body.data.course, 'NIELIT');
+    assert.equal('password' in response.body.data, false);
+  } finally {
+    dbAdapter.findById = originalFindById;
+  }
+});
+
+test('student can update their profile by authenticated email and changes persist to linked records', async () => {
+  const layer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/profile' && item.route.methods.put
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const original = { find: dbAdapter.find, update: dbAdapter.update };
+  const student = { id: 'ITH-TEST-1', email: 'student@example.com' };
+  const admission = { id: 'ITH-TEST-1', email: 'student@example.com' };
+  const updates = [];
+
+  dbAdapter.find = async collection => {
+    if (collection === 'students') return [student];
+    if (collection === 'admissions') return [admission];
+    return [];
+  };
+  dbAdapter.update = async (collection, id, fields) => {
+    updates.push({ collection, id, fields });
+    return { ...fields, id };
+  };
+
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    const deniedResponse = {
+      statusCode: 200,
+      body: null,
+      status(code) {
+        this.statusCode = code;
+        return this;
+      },
+      json(body) {
+        this.body = body;
+        return this;
+      }
+    };
+    await handler({
+      body: { email: 'someone-else@example.com', name: 'Unauthorized change' },
+      user: { email: 'student@example.com', role: 'student' }
+    }, deniedResponse);
+    assert.equal(deniedResponse.statusCode, 403);
+    assert.equal(updates.length, 0);
+
+    await handler({
+      body: {
+        email: 'student@example.com',
+        name: 'Updated Student',
+        fullName: 'Updated Student',
+        candidateName: 'Updated Student',
+        phone: '9876543210',
+        mobile: '9876543210',
+        address: 'Updated address',
+        guardianName: 'Updated guardian'
+      },
+      user: { id: 'different-mongo-id', email: 'student@example.com', role: 'student' }
+    }, response);
+
+    assert.equal(response.statusCode, 200);
+    assert.equal(response.body.success, true);
+    assert.equal(updates.find(update => update.collection === 'students').id, student.id);
+    const admissionUpdate = updates.find(update => update.collection === 'admissions');
+    assert.equal(admissionUpdate.fields.address, 'Updated address');
+    assert.equal(admissionUpdate.fields.fatherName, 'Updated guardian');
+    const userUpdate = updates.find(update => update.collection === 'users');
+    assert.equal(userUpdate.id, 'student@example.com');
+    assert.equal(userUpdate.fields.name, 'Updated Student');
+  } finally {
+    Object.assign(dbAdapter, original);
+  }
+});

@@ -1,26 +1,48 @@
 const AUTH_SESSION_KEY = 'ithunt.auth-session';
 
-async function postJson(path, data) {
+async function requestJson(path, { method = 'GET', token, data } = {}) {
+  const headers = { Accept: 'application/json' };
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+
   const response = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
+    method,
+    headers,
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {})
   });
 
-  const result = await response.json();
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    const error = new Error('The server returned an unreadable response.');
+    error.status = response.status;
+    throw error;
+  }
   if (!response.ok || result.success === false) {
-    throw new Error(result.message || result.error || `Request failed (${response.status})`);
+    const error = new Error(result.message || result.error || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
 
   return result;
 }
 
 export function signIn(credentials) {
-  return postJson('/api/auth/login', credentials);
+  return requestJson('/api/auth/login', { method: 'POST', data: credentials });
 }
 
 export function signUpStudent(details) {
-  return postJson('/api/students/register', details);
+  return requestJson('/api/students/register', { method: 'POST', data: details });
+}
+
+export async function getStudentProfile(token) {
+  const response = await requestJson('/api/students/profile', { token });
+  return response.data;
+}
+
+export async function updateStudentProfile(token, details) {
+  return requestJson('/api/students/profile', { method: 'PUT', token, data: details });
 }
 
 function getTokenExpiry(token) {

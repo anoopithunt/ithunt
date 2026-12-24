@@ -53,82 +53,91 @@
         </div>
       </header>
 
-      <section class="home-hero" aria-labelledby="home-title">
-        <div class="home-copy">
-          <p class="home-eyebrow"><span></span> Practical learning. Real-world skills.</p>
-          <h1 id="home-title">Learn technology.<br><em>Build with purpose.</em></h1>
-          <p class="home-intro">
-            IT HUNT is a technology training and software organization in Holagarh, Prayagraj.
-            We help learners build practical digital skills through guided learning and projects.
-          </p>
-          <div class="home-actions">
-            <button class="home-primary-cta" type="button" @click="showProjectForm = true">
-              Start NIELIT project submission <span aria-hidden="true">→</span>
-            </button>
-            <a class="home-secondary-cta" href="#our-purpose">Why IT HUNT?</a>
+      <UserDashboard
+        v-if="authSession"
+        :session="authSession"
+        @profile-updated="handleProfileUpdated"
+        @session-expired="logout"
+        @open-project-form="showProjectForm = true"
+      />
+      <template v-else>
+        <section class="home-hero" aria-labelledby="home-title">
+          <div class="home-copy">
+            <p class="home-eyebrow"><span></span> Practical learning. Real-world skills.</p>
+            <h1 id="home-title">Learn technology.<br><em>Build with purpose.</em></h1>
+            <p class="home-intro">
+              IT HUNT is a technology training and software organization in Holagarh, Prayagraj.
+              We help learners build practical digital skills through guided learning and projects.
+            </p>
+            <div class="home-actions">
+              <button class="home-primary-cta" type="button" @click="showProjectForm = true">
+                Start NIELIT project submission <span aria-hidden="true">→</span>
+              </button>
+              <a class="home-secondary-cta" href="#our-purpose">Why IT HUNT?</a>
+            </div>
+            <p class="home-location"><span aria-hidden="true">⌖</span> Holagarh, Prayagraj, Uttar Pradesh</p>
           </div>
-          <p class="home-location"><span aria-hidden="true">⌖</span> Holagarh, Prayagraj, Uttar Pradesh</p>
-        </div>
 
-        <div class="home-visual" aria-hidden="true">
-          <div class="visual-orbit orbit-one"></div>
-          <div class="visual-orbit orbit-two"></div>
-          <div class="visual-mark">IT<span>HUNT</span></div>
-          <div class="learning-card">
-            <p class="learning-card-label">A path with purpose</p>
-            <div class="learning-step">
-              <span class="learning-step-number">01</span>
-              <span>Learn the fundamentals</span>
-              <span class="learning-check">✓</span>
+          <div class="home-visual" aria-hidden="true">
+            <div class="visual-orbit orbit-one"></div>
+            <div class="visual-orbit orbit-two"></div>
+            <div class="visual-mark">IT<span>HUNT</span></div>
+            <div class="learning-card">
+              <p class="learning-card-label">A path with purpose</p>
+              <div class="learning-step">
+                <span class="learning-step-number">01</span>
+                <span>Learn the fundamentals</span>
+                <span class="learning-check">✓</span>
+              </div>
+              <div class="learning-step">
+                <span class="learning-step-number">02</span>
+                <span>Practice with projects</span>
+                <span class="learning-check">✓</span>
+              </div>
+              <div class="learning-step">
+                <span class="learning-step-number">03</span>
+                <span>Grow your confidence</span>
+                <span class="learning-check">↗</span>
+              </div>
             </div>
-            <div class="learning-step">
-              <span class="learning-step-number">02</span>
-              <span>Practice with projects</span>
-              <span class="learning-check">✓</span>
-            </div>
-            <div class="learning-step">
-              <span class="learning-step-number">03</span>
-              <span>Grow your confidence</span>
-              <span class="learning-check">↗</span>
-            </div>
+            <span class="visual-bubble bubble-learn">LEARN</span>
+            <span class="visual-bubble bubble-grow">GROW</span>
           </div>
-          <span class="visual-bubble bubble-learn">LEARN</span>
-          <span class="visual-bubble bubble-grow">GROW</span>
-        </div>
-      </section>
+        </section>
 
-      <section id="our-purpose" class="purpose-section" aria-labelledby="purpose-title">
-        <div class="purpose-heading">
-          <p class="home-eyebrow"><span></span> What we believe</p>
-          <h2 id="purpose-title">Technology should open doors.</h2>
-          <p>
-            Our purpose is to make technology education more hands-on, useful, and connected
-            to the opportunities learners want to pursue.
-          </p>
-        </div>
-        <div class="purpose-cards">
-          <article class="purpose-card">
-            <span class="purpose-icon" aria-hidden="true">01</span>
-            <h3>Learn by doing</h3>
-            <p>Build understanding through practical skills, not just theory.</p>
-          </article>
-          <article class="purpose-card">
-            <span class="purpose-icon" aria-hidden="true">02</span>
-            <h3>Make ideas real</h3>
-            <p>Use guided projects to turn learning into work you can show.</p>
-          </article>
-          <article class="purpose-card">
-            <span class="purpose-icon" aria-hidden="true">03</span>
-            <h3>Move forward</h3>
-            <p>Grow confidence for further study and technology careers.</p>
-          </article>
-        </div>
-      </section>
+        <section id="our-purpose" class="purpose-section" aria-labelledby="purpose-title">
+          <div class="purpose-heading">
+            <p class="home-eyebrow"><span></span> What we believe</p>
+            <h2 id="purpose-title">Technology should open doors.</h2>
+            <p>
+              Our purpose is to make technology education more hands-on, useful, and connected
+              to the opportunities learners want to pursue.
+            </p>
+          </div>
+          <div class="purpose-cards">
+            <article class="purpose-card">
+              <span class="purpose-icon" aria-hidden="true">01</span>
+              <h3>Learn by doing</h3>
+              <p>Build understanding through practical skills, not just theory.</p>
+            </article>
+            <article class="purpose-card">
+              <span class="purpose-icon" aria-hidden="true">02</span>
+              <h3>Make ideas real</h3>
+              <p>Use guided projects to turn learning into work you can show.</p>
+            </article>
+            <article class="purpose-card">
+              <span class="purpose-icon" aria-hidden="true">03</span>
+              <h3>Move forward</h3>
+              <p>Grow confidence for further study and technology careers.</p>
+            </article>
+          </div>
+        </section>
 
-      <footer class="home-footer">
-        <span>IT HUNT <span aria-hidden="true">·</span> Learn, build, grow.</span>
-        <a href="tel:+919795771806">Call +91 97957 71806</a>
-      </footer>
+        <footer class="home-footer">
+          <span>IT HUNT <span aria-hidden="true">·</span> Learn, build, grow.</span>
+          <a href="tel:+919795771806">Call +91 97957 71806</a>
+        </footer>
+      </template>
     </template>
 
     <NielitPdfPreviewModal
@@ -144,6 +153,7 @@
 import { ref } from 'vue';
 import NielitProjectSection from './components/sections/NielitProjectSection.vue';
 import AuthSection from './components/sections/AuthSection.vue';
+import UserDashboard from './components/sections/UserDashboard.vue';
 import NielitPdfPreviewModal from './components/modals/NielitPdfPreviewModal.vue';
 import { clearAuthSession, getStoredAuthSession, saveAuthSession } from './utils/authApi.js';
 import { saveNielitProject } from './utils/nielitApiClient.js';
@@ -159,6 +169,20 @@ const handleAuthenticated = (session) => {
   saveAuthSession(session);
   authSession.value = session;
   showAuthSection.value = false;
+};
+
+const handleProfileUpdated = (profile) => {
+  const user = { ...authSession.value.user };
+  for (const field of [
+    'name', 'phone', 'address', 'district', 'gender', 'dob', 'guardianName',
+    'guardianPhone', 'bio', 'course', 'registrationNo', 'userId', 'verified'
+  ]) {
+    if (profile[field] !== undefined) user[field] = profile[field];
+  }
+
+  const session = { ...authSession.value, user };
+  saveAuthSession(session);
+  authSession.value = session;
 };
 
 const logout = () => {

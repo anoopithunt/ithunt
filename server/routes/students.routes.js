@@ -28,6 +28,49 @@ router.get('/', verifyToken, requireAdmin, async (req, res) => {
 });
 
 /**
+ * GET /api/students/profile
+ */
+router.get('/profile', verifyToken, async (req, res) => {
+  try {
+    const email = req.user?.email;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Authenticated account email is missing.' });
+    }
+
+    const [student, admission, account] = await Promise.all([
+      dbAdapter.findById('students', email),
+      dbAdapter.findById('admissions', email),
+      dbAdapter.findById('users', email)
+    ]);
+
+    const profile = {
+      id: req.user.id,
+      userId: account?.userId || req.user.userId || '',
+      email,
+      role: req.user.role,
+      name: student?.name || account?.name || admission?.candidateName || req.user.name || '',
+      phone: student?.phone || student?.mobile || account?.phone || admission?.phone || '',
+      address: student?.address || admission?.address || account?.address || '',
+      district: student?.district || admission?.district || account?.district || '',
+      gender: student?.gender || admission?.gender || account?.gender || '',
+      dob: student?.dob || admission?.dob || account?.dob || '',
+      guardianName: student?.guardianName || account?.guardianName || admission?.fatherName || '',
+      guardianPhone: student?.guardianPhone || account?.guardianPhone || '',
+      bio: student?.bio || account?.bio || '',
+      course: student?.course || admission?.course || account?.course || req.user.course || '',
+      registrationNo: student?.registrationNo || admission?.registrationNo ||
+        account?.registrationNo || req.user.registrationNo || '',
+      verified: req.user.verified !== false,
+      status: account?.status || student?.status || admission?.status || req.user.status || ''
+    };
+
+    res.json({ success: true, data: sanitizeRecord(profile) });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Could not load your profile.' });
+  }
+});
+
+/**
  * GET /api/students/:id
  */
 router.get('/:id', verifyToken, async (req, res) => {
@@ -180,9 +223,16 @@ router.post('/register', async (req, res) => {
 router.put('/profile', verifyToken, async (req, res) => {
   try {
     const body = req.body || {};
+    const selfUpdate = !isAdmin(req.user) || (
+      typeof body.email === 'string' &&
+      body.email.toLowerCase().trim() === String(req.user?.email || '').toLowerCase() &&
+      !body.id &&
+      !body.registrationNo &&
+      !body.userId
+    );
     const targetId = isAdmin(req.user)
       ? body.id || body.registrationNo || body.email || body.userId
-      : req.user?.id || req.user?.userId || req.user?.email;
+      : req.user?.email;
     if (!targetId) {
       return res.status(400).json({ success: false, message: 'Student ID, Registration Number, or Email required' });
     }
@@ -194,7 +244,10 @@ router.put('/profile', verifyToken, async (req, res) => {
     }
 
     const profileFields = {};
-    for (const field of ['name', 'fullName', 'candidateName', 'phone', 'mobile', 'address', 'gender', 'dob', 'guardianName', 'guardianPhone', 'bio']) {
+    for (const field of [
+      'name', 'fullName', 'candidateName', 'phone', 'mobile', 'address', 'district', 'state',
+      'gender', 'dob', 'guardianName', 'guardianPhone', 'bio'
+    ]) {
       if (body[field] !== undefined) profileFields[field] = body[field];
     }
 
@@ -208,10 +261,8 @@ router.put('/profile', verifyToken, async (req, res) => {
     let updated = null;
     if (student) {
       updated = await dbAdapter.update('students', student.id, profileFields);
-    } else if (isAdmin(req.user)) {
+    } else if (isAdmin(req.user) && !selfUpdate) {
       updated = await dbAdapter.create('students', { ...profileFields, id: targetId });
-    } else {
-      return res.status(404).json({ success: false, message: 'Student record not found.' });
     }
 
     const allAdmissions = await dbAdapter.find('admissions');
@@ -222,15 +273,27 @@ router.put('/profile', verifyToken, async (req, res) => {
     );
     if (admission) {
       await dbAdapter.update('admissions', admission.id, {
-        candidateName: profileFields.candidateName || profileFields.fullName || admission.candidateName,
-        fullName: profileFields.fullName || profileFields.candidateName || admission.fullName,
+        candidateName: profileFields.candidateName || profileFields.fullName || profileFields.name || admission.candidateName,
+        fullName: profileFields.fullName || profileFields.candidateName || profileFields.name || admission.fullName,
         phone: profileFields.phone || profileFields.mobile || admission.phone,
         mobile: profileFields.mobile || profileFields.phone || admission.mobile,
-        address: profileFields.address !== undefined ? profileFields.address : admission.address
+        address: profileFields.address !== undefined ? profileFields.address : admission.address,
+        district: profileFields.district !== undefined ? profileFields.district : admission.district,
+        gender: profileFields.gender !== undefined ? profileFields.gender : admission.gender,
+        dob: profileFields.dob !== undefined ? profileFields.dob : admission.dob,
+        fatherName: profileFields.guardianName !== undefined ? profileFields.guardianName : admission.fatherName
       });
     }
 
-    res.json({ success: true, data: sanitizeRecord(updated), message: 'Student profile updated successfully in database' });
+    const accountUpdated = selfUpdate
+      ? await dbAdapter.update('users', req.user.email, profileFields)
+      : null;
+
+    res.json({
+      success: true,
+      data: sanitizeRecord(updated || accountUpdated),
+      message: 'Profile updated successfully.'
+    });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
