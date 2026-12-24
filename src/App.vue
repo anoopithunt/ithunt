@@ -245,7 +245,6 @@ body {
   width: 100%;
 }
 
-.home-header,
 .home-hero,
 .purpose-section,
 .home-footer,
@@ -255,12 +254,21 @@ body {
 }
 
 .home-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  width: 100%;
   min-height: 88px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  border-bottom: 1px solid rgba(93, 113, 106, 0.16);
+  margin: 0;
+  padding-inline: max(calc((100% - 1120px) / 2), 1.5rem);
+  border-bottom: 1px solid #d9e8d1;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 8px 24px rgba(48, 79, 58, 0.08);
+  backdrop-filter: blur(14px);
 }
 
 .home-brand {
@@ -712,7 +720,6 @@ body {
 }
 
 @media (max-width: 560px) {
-  .home-header,
   .home-hero,
   .purpose-section,
   .home-footer,
@@ -722,6 +729,7 @@ body {
 
   .home-header {
     min-height: 74px;
+    padding-inline: 0.75rem;
   }
 
   .home-brand {
