@@ -383,6 +383,17 @@ body {
   transform: translateY(-1px);
 }
 
+.home-signin-cta:hover {
+  color: #2b765e;
+  border-color: #b9d8bd;
+}
+
+.home-header-cta:hover {
+  color: #fff;
+  border-color: #2b9b78;
+  background: #2b9b78;
+}
+
 .home-hero {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
