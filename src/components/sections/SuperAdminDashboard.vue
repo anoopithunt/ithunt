@@ -97,7 +97,17 @@
                   <div><dt>Method</dt><dd>{{ fee.paymentMode || 'Not listed' }}</dd></div>
                 </dl>
                 <button class="generate-receipt-button" type="button" @click="generateFeeReceipt(fee)">
-                  Generate receipt
+                  <span class="receipt-button-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M6 3.75h9l3 3v13.5H6z" />
+                      <path d="M15 3.75v3h3M9 11h6M9 14.5h6M9 18h3" />
+                    </svg>
+                  </span>
+                  <span class="receipt-button-copy">
+                    <strong>Generate Fee Receipt</strong>
+                    <small>View and print receipt</small>
+                  </span>
+                  <span class="receipt-button-arrow" aria-hidden="true">↗</span>
                 </button>
               </article>
             </div>
@@ -163,9 +173,12 @@
           </header>
           <article class="fee-receipt-print">
             <header class="fee-receipt-header">
-              <div>
-                <strong>IT HUNT</strong>
-                <p>Software Solutions &amp; IT Career Development</p>
+              <div class="fee-receipt-brand">
+                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="56" height="56">
+                <div>
+                  <strong>IT HUNT</strong>
+                  <p>Software Solutions &amp; IT Career Development</p>
+                </div>
               </div>
               <div class="fee-receipt-title">
                 <h2 id="fee-receipt-title">FEE PAYMENT RECEIPT</h2>
@@ -1516,22 +1529,81 @@ onMounted(() => {
 }
 
 .generate-receipt-button {
-  min-height: 36px;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid #b9d8bd;
-  border-radius: 999px;
-  color: #2b765e;
-  background: #fff;
+  width: 100%;
+  min-height: 62px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #278768;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(120deg, #36b78f, #247b61);
+  box-shadow: 0 8px 18px rgba(43, 139, 103, 0.2);
   font: inherit;
-  font-size: 0.76rem;
-  font-weight: 750;
+  text-align: left;
+  transition: transform 160ms ease, box-shadow 160ms ease, filter 160ms ease;
   cursor: pointer;
 }
 
 .generate-receipt-button:hover {
-  border-color: #2b9b78;
-  color: #fff;
-  background: #2b9b78;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(43, 139, 103, 0.28);
+  filter: saturate(1.08);
+}
+
+.generate-receipt-button:focus-visible {
+  outline: 3px solid rgba(54, 183, 143, 0.35);
+  outline-offset: 3px;
+}
+
+.receipt-button-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.receipt-button-icon svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.65;
+}
+
+.receipt-button-copy {
+  min-width: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.receipt-button-copy strong {
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.receipt-button-copy small {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 0.68rem;
+  font-weight: 500;
+}
+
+.receipt-button-arrow {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.15);
+  font-size: 0.9rem;
+  font-weight: 800;
 }
 
 .student-record-empty {
@@ -1608,9 +1680,11 @@ onMounted(() => {
 .fee-receipt-preview {
   margin-top: 1.25rem;
   padding: clamp(1rem, 3vw, 1.5rem);
-  border: 1px solid #dce8c7;
+  border: 1px solid #d5e5ce;
   border-radius: 18px;
-  background: #f9fbf4;
+  background:
+    radial-gradient(circle at 100% 0, rgba(54, 183, 143, 0.1), transparent 16rem),
+    #f6f9ef;
 }
 
 .fee-receipt-toolbar {
@@ -1634,34 +1708,65 @@ onMounted(() => {
 }
 
 .fee-receipt-print {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: min(100%, 760px);
   margin: 0 auto;
   padding: clamp(1.25rem, 4vw, 2.25rem);
-  border: 1px solid #d9e3d0;
-  border-radius: 12px;
+  border: 1px solid #d8e4d1;
+  border-radius: 18px;
   color: #243b33;
-  background: #fff;
-  box-shadow: 0 10px 28px rgba(42, 66, 49, 0.08);
+  background: linear-gradient(180deg, #fff 0%, #fff 78%, #fbfcf8 100%);
+  box-shadow: 0 14px 36px rgba(42, 66, 49, 0.1);
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.fee-receipt-print::before {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 7px;
+  background: linear-gradient(90deg, #f0d95c 0 18%, #36b78f 18% 100%);
+  content: "";
 }
 
 .fee-receipt-header {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 1.2rem;
-  border-bottom: 2px solid #2b9b78;
+  padding: 0.3rem 0 1.25rem;
+  border-bottom: 1px solid #dce8d2;
 }
 
-.fee-receipt-header > div:first-child > strong {
+.fee-receipt-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fee-receipt-brand img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  border-radius: 14px;
+  background: #f2f7e9;
+}
+
+.fee-receipt-brand strong {
   color: #1f3b34;
-  font-size: 1.35rem;
-  letter-spacing: 0.08em;
+  font-size: 1.25rem;
+  letter-spacing: 0.07em;
 }
 
-.fee-receipt-header p {
+.fee-receipt-brand p {
   margin: 0.3rem 0 0;
   color: #718278;
-  font-size: 0.76rem;
+  font-size: 0.72rem;
 }
 
 .fee-receipt-title {
@@ -1670,8 +1775,9 @@ onMounted(() => {
 
 .fee-receipt-title h2 {
   margin: 0;
-  color: #25473e;
-  font-size: 1rem;
+  color: #2b765e;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
 }
 
 .fee-receipt-title span {
@@ -1681,6 +1787,7 @@ onMounted(() => {
   border-radius: 999px;
   color: #246548;
   background: #eaf6e7;
+  text-transform: uppercase;
   font-size: 0.7rem;
   font-weight: 750;
 }
@@ -1689,9 +1796,11 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-top: 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #e8eee0;
+  margin-top: 1.1rem;
+  padding: 0.8rem 0.95rem;
+  border: 1px dashed #cbdcbd;
+  border-radius: 11px;
+  background: #f7faef;
   font-size: 0.82rem;
 }
 
@@ -1702,8 +1811,16 @@ onMounted(() => {
 .fee-receipt-details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1.2rem 0;
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+
+.fee-receipt-details > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #edf1e8;
+  border-radius: 10px;
+  background: #fff;
 }
 
 .fee-receipt-details dt {
@@ -1725,19 +1842,23 @@ onMounted(() => {
   justify-content: space-between;
   gap: 0.75rem;
   margin-top: 1rem;
-  padding: 1rem;
-  border-radius: 10px;
+  padding: 1.05rem 1.1rem;
+  border: 1px solid #cfe2c5;
+  border-radius: 12px;
   color: #1f3b34;
-  background: #edf6e7;
+  background: linear-gradient(100deg, #edf6e7, #f8f6df);
+  font-size: 0.84rem;
+  font-weight: 700;
 }
 
 .fee-receipt-amount strong {
-  font-size: 1.1rem;
+  color: #247b61;
+  font-size: 1.3rem;
 }
 
 .fee-receipt-print footer {
   margin-top: 2rem;
-  padding-top: 0.8rem;
+  padding-top: 0.9rem;
   border-top: 1px solid #e8eee0;
   color: #718278;
   font-size: 0.72rem;
@@ -1896,6 +2017,10 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) {
   .admin-spinner {
     animation: none;
+  }
+
+  .generate-receipt-button {
+    transition: none;
   }
 }
 </style>
