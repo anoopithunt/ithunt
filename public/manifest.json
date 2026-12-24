@@ -1,11 +1,11 @@
 {
   "name": "IT HUNT - Software Solutions & Tech Academy",
   "short_name": "IT HUNT",
-  "description": "Premier Computer Institute & Software Development Center in Holagarh, Prayagraj. Offering NIELIT diplomas, MERN Stack, Python AI, and software engineering internships.",
+  "description": "Submit NIELIT project details and preview the generated four-page project PDF from IT HUNT.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070a13",
-  "theme_color": "#f97316",
+  "background_color": "#edf8df",
+  "theme_color": "#36b78f",
   "orientation": "portrait-primary",
   "icons": [
     {
