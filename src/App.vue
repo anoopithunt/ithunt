@@ -1,15 +1,12 @@
 <template>
   <main class="nielit-app">
     <template v-if="showProjectForm">
-      <header class="form-topbar">
-        <button class="home-return" type="button" @click="showProjectForm = false">
-          <span aria-hidden="true">←</span> IT HUNT home
-        </button>
-        <div v-if="authSession" class="session-actions">
-          <span class="session-greeting">Signed in as {{ authSession.user.name }}</span>
-          <button class="session-logout" type="button" @click="logout">Sign out</button>
-        </div>
-      </header>
+      <AppHeader
+        mode="project"
+        :user="authSession?.user"
+        @home="showProjectForm = false"
+        @logout="logout"
+      />
       <NielitProjectSection
         @submit-nielit-project="openPdfPreview"
         @cancel-submission="showProjectForm = false"
@@ -17,11 +14,7 @@
     </template>
 
     <template v-else-if="showAuthSection">
-      <header class="form-topbar">
-        <button class="home-return" type="button" @click="showAuthSection = false">
-          <span aria-hidden="true">←</span> IT HUNT home
-        </button>
-      </header>
+      <AppHeader mode="auth" @home="showAuthSection = false" />
       <AuthSection
         @back-home="showAuthSection = false"
         @authenticated="handleAuthenticated"
@@ -29,29 +22,13 @@
     </template>
 
     <template v-else>
-      <header class="home-header">
-        <a class="home-brand" href="/" aria-label="IT HUNT home">
-          <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="52" height="52">
-          <span>
-            <strong>IT HUNT</strong>
-            <small>Technology learning &amp; software</small>
-          </span>
-        </a>
-        <div class="home-header-actions">
-          <template v-if="authSession">
-            <span class="session-greeting">Hi, {{ authSession.user.name }}</span>
-            <button class="home-signin-cta" type="button" @click="logout">Sign out</button>
-          </template>
-          <button v-else class="home-signin-cta" type="button" @click="showAuthSection = true">
-            Sign in
-          </button>
-          <button class="home-header-cta" type="button" @click="showProjectForm = true">
-            <span class="home-header-cta-long">NIELIT project form</span>
-            <span class="home-header-cta-short">NIELIT form</span>
-            <span aria-hidden="true">↗</span>
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        mode="home"
+        :user="authSession?.user"
+        @sign-in="showAuthSection = true"
+        @project-form="showProjectForm = true"
+        @logout="logout"
+      />
 
       <UserDashboard
         v-if="authSession"
@@ -151,6 +128,7 @@
 
 <script setup>
 import { ref } from 'vue';
+import AppHeader from './components/AppHeader.vue';
 import NielitProjectSection from './components/sections/NielitProjectSection.vue';
 import AuthSection from './components/sections/AuthSection.vue';
 import UserDashboard from './components/sections/UserDashboard.vue';
@@ -247,8 +225,7 @@ body {
 
 .home-hero,
 .purpose-section,
-.home-footer,
-.form-topbar {
+.home-footer {
   width: min(calc(100% - 3rem), 1120px);
   margin-inline: auto;
 }
@@ -307,12 +284,6 @@ body {
   gap: 0.55rem;
 }
 
-.session-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
 .session-greeting {
   max-width: 220px;
   overflow: hidden;
@@ -323,27 +294,10 @@ body {
   white-space: nowrap;
 }
 
-.session-logout {
-  min-height: 40px;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid #b9d8bd;
-  border-radius: 999px;
-  color: #2b765e;
-  background: rgba(255, 255, 255, 0.7);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.session-logout:hover {
-  background: #fff;
-}
-
 .home-header-cta,
 .home-signin-cta,
 .home-primary-cta,
-.home-secondary-cta,
-.home-return {
+.home-secondary-cta {
   min-height: 46px;
   display: inline-flex;
   align-items: center;
@@ -377,8 +331,7 @@ body {
 
 .home-header-cta:hover,
 .home-signin-cta:hover,
-.home-secondary-cta:hover,
-.home-return:hover {
+.home-secondary-cta:hover {
   background: #fff;
   transform: translateY(-1px);
 }
@@ -698,22 +651,6 @@ body {
   text-decoration: none;
 }
 
-.form-topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 1rem;
-}
-
-.home-return {
-  min-height: 40px;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid #d5e4c4;
-  color: #42675a;
-  background: rgba(255, 255, 255, 0.72);
-}
-
 @media (max-width: 800px) {
   .home-hero {
     grid-template-columns: minmax(0, 1fr);
@@ -733,8 +670,7 @@ body {
 @media (max-width: 560px) {
   .home-hero,
   .purpose-section,
-  .home-footer,
-  .form-topbar {
+  .home-footer {
     width: min(calc(100% - 1.5rem), 1120px);
   }
 
@@ -831,8 +767,7 @@ body {
   .home-header-cta,
   .home-signin-cta,
   .home-primary-cta,
-  .home-secondary-cta,
-  .home-return {
+  .home-secondary-cta {
     transition: none;
   }
 }
