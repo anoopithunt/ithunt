@@ -43,6 +43,42 @@ router.get('/profile', verifyToken, async (req, res) => {
       dbAdapter.findById('users', email)
     ]);
 
+    const studentIdentifiers = [
+      student?.id,
+      student?.userId,
+      student?.registrationNo,
+      student?.registrationNumber,
+      student?.enrollmentNumber,
+      admission?.id,
+      admission?.userId,
+      admission?.registrationNo,
+      admission?.registrationNumber,
+      admission?.enrollmentNumber,
+      account?.id,
+      account?.userId,
+      account?.registrationNo,
+      account?.enrollmentNumber,
+      req.user?.userId,
+      req.user?.registrationNo,
+      email
+    ].filter(Boolean).map(value => String(value).trim());
+    const normalizedStudentIdentifiers = new Set(
+      studentIdentifiers.map(value => value.toLowerCase())
+    );
+    const feeLedger = studentIdentifiers.length
+      ? await dbAdapter.find('fees', { studentId: { $in: [...studentIdentifiers] } })
+      : [];
+    const feeRecords = feeLedger
+      .filter(fee => normalizedStudentIdentifiers.has(String(fee.studentId || '').trim().toLowerCase()))
+      .map(fee => ({
+        receiptNo: fee.receiptNo || fee.receiptNumber || '',
+        course: fee.course || fee.courseName || '',
+        amount: fee.amount || fee.amountPaid || '',
+        paymentMode: fee.paymentMode || fee.mode || '',
+        status: fee.status || '',
+        paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
+      }));
+
     const profile = {
       id: req.user.id,
       userId: account?.userId || req.user.userId || '',
@@ -60,6 +96,15 @@ router.get('/profile', verifyToken, async (req, res) => {
       course: student?.course || admission?.course || account?.course || req.user.course || '',
       registrationNo: student?.registrationNo || admission?.registrationNo ||
         account?.registrationNo || req.user.registrationNo || '',
+      attendance: student?.attendance ?? null,
+      attendanceRecords: Array.isArray(student?.attendanceRecords)
+        ? student.attendanceRecords.map(record => ({
+          date: record?.date || '',
+          status: record?.status || '',
+          subject: record?.subject || record?.session || ''
+        }))
+        : [],
+      feeRecords,
       verified: req.user.verified !== false,
       status: account?.status || student?.status || admission?.status || req.user.status || ''
     };

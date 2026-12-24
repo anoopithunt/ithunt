@@ -46,6 +46,88 @@
         </article>
       </div>
 
+      <div class="dashboard-record-grid">
+        <section class="dashboard-record-card" aria-labelledby="fee-records-title">
+          <header class="dashboard-record-header">
+            <div>
+              <p class="dashboard-eyebrow">Payments</p>
+              <h2 id="fee-records-title">Fee records</h2>
+            </div>
+            <span class="record-count">{{ feeRecords.length }}</span>
+          </header>
+
+          <div v-if="feeRecords.length" class="fee-record-list">
+            <article
+              v-for="(fee, index) in feeRecords"
+              :key="fee.receiptNo || `${fee.paymentDate}-${index}`"
+              class="fee-record"
+            >
+              <div class="fee-record-heading">
+                <div>
+                  <h3>{{ fee.course || profile.course || 'Course fee' }}</h3>
+                  <p>{{ fee.receiptNo ? `Receipt ${fee.receiptNo}` : 'Receipt unavailable' }}</p>
+                </div>
+                <span class="fee-status">{{ fee.status || 'Status unavailable' }}</span>
+              </div>
+              <dl class="fee-record-details">
+                <div>
+                  <dt>Amount</dt>
+                  <dd>{{ fee.amount || 'Not listed' }}</dd>
+                </div>
+                <div>
+                  <dt>Payment date</dt>
+                  <dd>{{ formatRecordDate(fee.paymentDate) }}</dd>
+                </div>
+                <div>
+                  <dt>Method</dt>
+                  <dd>{{ fee.paymentMode || 'Not listed' }}</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+          <p v-else class="record-empty">No fee records are available for your account yet.</p>
+        </section>
+
+        <section class="dashboard-record-card" aria-labelledby="attendance-title">
+          <header class="dashboard-record-header">
+            <div>
+              <p class="dashboard-eyebrow">Learning progress</p>
+              <h2 id="attendance-title">Attendance record</h2>
+            </div>
+            <span class="record-count">{{ attendanceRecords.length }}</span>
+          </header>
+
+          <div v-if="attendancePercent !== null" class="attendance-summary">
+            <div
+              class="attendance-meter"
+              role="meter"
+              aria-label="Recorded attendance"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="attendancePercent"
+            >
+              <span :style="{ width: `${attendancePercent}%` }"></span>
+            </div>
+            <div class="attendance-percent">
+              <strong>{{ attendancePercent }}%</strong>
+              <span>Recorded attendance</span>
+            </div>
+          </div>
+          <p v-else class="record-empty">Attendance has not been recorded for your profile yet.</p>
+
+          <div v-if="attendanceRecords.length" class="attendance-record-list">
+            <article v-for="(record, index) in attendanceRecords" :key="record.id || `${record.date}-${index}`">
+              <div>
+                <strong>{{ record.subject || 'Class session' }}</strong>
+                <span>{{ formatRecordDate(record.date) }}</span>
+              </div>
+              <span class="attendance-status">{{ record.status || 'Recorded' }}</span>
+            </article>
+          </div>
+          <p v-else class="attendance-note">Daily attendance entries will appear here when they are recorded.</p>
+        </section>
+      </div>
+
       <section class="profile-card" aria-labelledby="profile-title">
         <header class="profile-card-header">
           <div>
@@ -169,7 +251,7 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { getStudentProfile, updateStudentProfile } from '../../utils/authApi.js';
 
 const props = defineProps({
@@ -195,9 +277,19 @@ const profile = reactive({
   course: props.session.user.course || '',
   registrationNo: props.session.user.registrationNo || '',
   userId: props.session.user.userId || '',
+  attendance: null,
   verified: props.session.user.verified
 });
 
+const feeRecords = ref([]);
+const attendanceRecords = ref([]);
+const attendancePercent = computed(() => {
+  const value = Number(profile.attendance);
+  return profile.attendance !== null && profile.attendance !== '' &&
+    Number.isFinite(value) && value >= 0 && value <= 100
+    ? value
+    : null;
+});
 const isLoading = ref(true);
 const isEditing = ref(false);
 const isSaving = ref(false);
@@ -221,8 +313,11 @@ const syncProfile = (record) => {
     course: record.course || profile.course,
     registrationNo: record.registrationNo || profile.registrationNo,
     userId: record.userId || profile.userId,
+    attendance: record.attendance ?? profile.attendance,
     verified: record.verified ?? profile.verified
   });
+  if (Array.isArray(record.feeRecords)) feeRecords.value = record.feeRecords;
+  if (Array.isArray(record.attendanceRecords)) attendanceRecords.value = record.attendanceRecords;
   savedProfile = { ...profile };
 };
 
@@ -291,6 +386,16 @@ const saveProfile = async () => {
   } finally {
     isSaving.value = false;
   }
+};
+
+const formatRecordDate = value => {
+  if (!value) return 'Not listed';
+  const dateText = String(value);
+  const dayFirstDate = dateText.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const date = dayFirstDate
+    ? new Date(Number(dayFirstDate[3]), Number(dayFirstDate[2]) - 1, Number(dayFirstDate[1]))
+    : new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
 };
 
 onMounted(loadProfile);
@@ -432,6 +537,214 @@ onMounted(loadProfile);
   color: #2e4b40;
   font-size: 0.9rem;
   text-overflow: ellipsis;
+}
+
+.dashboard-record-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.dashboard-record-card {
+  min-width: 0;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  border: 1px solid #dce8c7;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.84);
+  box-shadow: 0 12px 32px rgba(73, 104, 67, 0.07);
+}
+
+.dashboard-record-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-record-header .dashboard-eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.dashboard-record-header h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.2rem;
+  letter-spacing: -0.035em;
+}
+
+.record-count {
+  min-width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #2b765e;
+  background: #eaf4de;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.fee-record-list,
+.attendance-record-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.fee-record {
+  padding: 0.85rem;
+  border: 1px solid #e8eee0;
+  border-radius: 13px;
+  background: #fcfdf9;
+}
+
+.fee-record-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.fee-record-heading h3 {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.9rem;
+}
+
+.fee-record-heading p {
+  margin: 0.25rem 0 0;
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.fee-status,
+.attendance-status {
+  max-width: 48%;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  color: #246548;
+  background: #eaf6e7;
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.fee-record-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.8rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid #edf1e4;
+}
+
+.fee-record-details > div {
+  min-width: 0;
+}
+
+.fee-record-details dt {
+  margin-bottom: 0.2rem;
+  color: #829087;
+  font-size: 0.68rem;
+}
+
+.fee-record-details dd {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.attendance-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem;
+  border: 1px solid #e8eee0;
+  border-radius: 13px;
+  background: #fcfdf9;
+}
+
+.attendance-meter {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7eedf;
+}
+
+.attendance-meter > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f0d95c, #36b78f);
+  transition: width 350ms ease;
+}
+
+.attendance-percent {
+  display: grid;
+  justify-items: end;
+}
+
+.attendance-percent strong {
+  color: #2b765e;
+  font-size: 1.15rem;
+}
+
+.attendance-percent span {
+  color: #718278;
+  font-size: 0.68rem;
+}
+
+.attendance-record-list {
+  margin-top: 0.75rem;
+}
+
+.attendance-record-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.2rem;
+  border-top: 1px solid #edf1e4;
+}
+
+.attendance-record-list article > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.attendance-record-list strong {
+  color: #36534a;
+  font-size: 0.8rem;
+}
+
+.attendance-record-list article > div > span {
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.attendance-note,
+.record-empty {
+  margin: 0;
+  padding: 0.85rem;
+  border: 1px dashed #dce8c7;
+  border-radius: 12px;
+  color: #718278;
+  background: rgba(252, 253, 249, 0.8);
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.attendance-note {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.72rem;
 }
 
 .profile-card {
@@ -605,6 +918,10 @@ onMounted(loadProfile);
   .dashboard-summary {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  .dashboard-record-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 560px) {
@@ -619,6 +936,10 @@ onMounted(loadProfile);
 
   .summary-card {
     padding: 0.9rem;
+  }
+
+  .fee-record-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .profile-details,

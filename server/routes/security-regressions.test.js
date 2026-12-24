@@ -629,13 +629,27 @@ test('authenticated student profile combines account, admission, and student det
     item.route?.path === '/profile' && item.route.methods.get
   );
   const handler = layer.route.stack.at(-1).handle;
-  const originalFindById = dbAdapter.findById;
+  const original = { findById: dbAdapter.findById, find: dbAdapter.find };
   const records = {
-    students: { id: 'ITH-TEST-1', email: 'student@example.com', name: 'Student', phone: '123' },
+    students: {
+      id: 'ITH-TEST-1',
+      enrollmentNumber: 'ITH-TEST-1',
+      email: 'student@example.com',
+      name: 'Student',
+      phone: '123',
+      attendance: 87,
+      attendanceRecords: [{ date: '2026-03-10', status: 'Present', subject: 'Web Development' }]
+    },
     admissions: { id: 'ITH-TEST-1', email: 'student@example.com', address: 'Holagarh', fatherName: 'Parent' },
     users: { id: 'user-id', email: 'student@example.com', password: 'hashed-password', course: 'NIELIT' }
   };
   dbAdapter.findById = async collection => records[collection] || null;
+  dbAdapter.find = async collection => collection === 'fees'
+    ? [
+      { studentId: 'ITH-TEST-1', receiptNo: 'REC-1', amount: '₹1,000', status: 'Paid' },
+      { studentId: 'OTHER-STUDENT', receiptNo: 'REC-2', amount: '₹9,000', status: 'Paid' }
+    ]
+    : [];
 
   const response = {
     statusCode: 200,
@@ -656,9 +670,22 @@ test('authenticated student profile combines account, admission, and student det
     assert.equal(response.body.data.name, 'Student');
     assert.equal(response.body.data.address, 'Holagarh');
     assert.equal(response.body.data.course, 'NIELIT');
+    assert.equal(response.body.data.attendance, 87);
+    assert.deepEqual(response.body.data.attendanceRecords, [
+      { date: '2026-03-10', status: 'Present', subject: 'Web Development' }
+    ]);
+    assert.deepEqual(response.body.data.feeRecords, [{
+      receiptNo: 'REC-1',
+      course: '',
+      amount: '₹1,000',
+      paymentMode: '',
+      status: 'Paid',
+      paymentDate: ''
+    }]);
     assert.equal('password' in response.body.data, false);
   } finally {
-    dbAdapter.findById = originalFindById;
+    dbAdapter.findById = original.findById;
+    dbAdapter.find = original.find;
   }
 });
 
