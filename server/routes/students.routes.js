@@ -300,6 +300,89 @@ router.put('/profile', verifyToken, async (req, res) => {
 });
 
 /**
+ * PATCH /api/students/:id/status
+ */
+router.patch('/:id/status', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    if (typeof req.body?.active !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'A boolean active value is required.' });
+    }
+
+    const targetId = String(req.params.id || '').trim().toLowerCase();
+    const matchesId = record => [
+      record.id,
+      record.userId,
+      record.registrationNo,
+      record.registrationNumber,
+      record.enrollmentNumber,
+      record.email
+    ].some(value => String(value || '').trim().toLowerCase() === targetId);
+
+    const [allStudents, allAdmissions, allUsers] = await Promise.all([
+      dbAdapter.find('students'),
+      dbAdapter.find('admissions'),
+      dbAdapter.find('users')
+    ]);
+    const student = allStudents.find(matchesId);
+    const admission = allAdmissions.find(matchesId) ||
+      allAdmissions.find(record => record.email && record.email.toLowerCase() === student?.email?.toLowerCase());
+    const user = allUsers.find(record =>
+      (student?.email && record.email?.toLowerCase() === student.email.toLowerCase()) ||
+      (admission?.email && record.email?.toLowerCase() === admission.email.toLowerCase()) ||
+      (String(record.role || '').toLowerCase() === 'student' && matchesId(record))
+    );
+
+    if (!student && !admission && !user) {
+      return res.status(404).json({ success: false, message: 'Student record not found.' });
+    }
+    if (user && String(user.role || '').toLowerCase() !== 'student') {
+      return res.status(404).json({ success: false, message: 'Student record not found.' });
+    }
+
+    const approvedStatuses = ['active', 'confirmed', 'approved', 'enrolled'];
+    const hasApproval = admission?.admissionConfirmed === true ||
+      student?.admissionConfirmed === true ||
+      user?.verified === true ||
+      approvedStatuses.includes(String(admission?.status || student?.status || '').toLowerCase());
+    if (req.body.active && !hasApproval) {
+      return res.status(409).json({
+        success: false,
+        message: 'Approve this student’s registration before activating their account.'
+      });
+    }
+
+    const status = req.body.active ? 'ACTIVE' : 'INACTIVE';
+    const updatedStudent = student
+      ? await dbAdapter.update('students', student.id, {
+        status,
+        academicStatus: status,
+        active: req.body.active
+      })
+      : null;
+
+    if (admission) {
+      await dbAdapter.update('admissions', admission.id, { accountStatus: status });
+    }
+    if (user) {
+      await dbAdapter.update('users', user.id, {
+        status,
+        active: req.body.active,
+        ...(req.body.active ? { verified: true } : {})
+      });
+    }
+
+    res.json({
+      success: true,
+      message: `Student account ${req.body.active ? 'activated' : 'deactivated'}.`,
+      data: sanitizeRecord(updatedStudent || student || admission || user),
+      active: req.body.active
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Could not update student account status.' });
+  }
+});
+
+/**
  * PUT /api/students/:id
  */
 router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
@@ -330,6 +413,25 @@ router.put('/:id', verifyToken, requireAdmin, async (req, res) => {
     if (admission) {
       const admissionUpdated = await dbAdapter.update('admissions', admission.id, body);
       if (!updated) updated = admissionUpdated;
+    }
+
+    const email = student?.email || admission?.email;
+    if (email) {
+      const account = await dbAdapter.findOne('users', { email: email.toLowerCase() });
+      if (account) {
+        const accountFields = [
+          'name', 'phone', 'mobile', 'course', 'address', 'district', 'state',
+          'gender', 'dob', 'guardianName', 'guardianPhone', 'qualification', 'bio'
+        ];
+        const accountUpdates = Object.fromEntries(
+          accountFields
+            .filter(field => body[field] !== undefined)
+            .map(field => [field, body[field]])
+        );
+        if (Object.keys(accountUpdates).length) {
+          await dbAdapter.update('users', account.id, accountUpdates);
+        }
+      }
     }
 
     if (!updated) {
@@ -402,6 +504,19 @@ router.post('/login', loginRateLimit, async (req, res) => {
 
     if (!student && !adm && !user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
+    }
+
+    const accountStatuses = [student?.status, user?.status, adm?.accountStatus]
+      .map(status => String(status || '').toLowerCase());
+    if (
+      student?.active === false ||
+      user?.active === false ||
+      accountStatuses.some(status => ['inactive', 'deactivated'].includes(status))
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deactivated. Contact an administrator for assistance.'
+      });
     }
 
     // Check admission confirmation status

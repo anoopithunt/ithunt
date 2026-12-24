@@ -61,6 +61,13 @@ router.post('/login', loginRateLimit, async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid email or password.' });
     }
 
+    if (user.active === false || ['inactive', 'deactivated'].includes(String(user.status || '').toLowerCase())) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deactivated. Contact an administrator for assistance.'
+      });
+    }
+
     if (user.role === 'student' && user.verified === false) {
       return res.status(403).json({
         success: false,

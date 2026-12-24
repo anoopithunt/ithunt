@@ -6,11 +6,12 @@ import { SystemSetting } from '../models/SystemSetting.js';
 
 process.env.JWT_SECRET ||= 'test-only-jwt-secret-with-at-least-32-bytes';
 
-const [admissionsModule, festivalModule, contactModule, studentsModule] = await Promise.all([
+const [admissionsModule, festivalModule, contactModule, studentsModule, authModule] = await Promise.all([
   import('./admissions.routes.js'),
   import('./festival.routes.js'),
   import('./contact.routes.js'),
-  import('./students.routes.js')
+  import('./students.routes.js'),
+  import('./auth.routes.js')
 ]);
 
 function findRoute(router, path, method) {
@@ -284,6 +285,135 @@ test('admission activation and modification routes require a verified administra
     const middleware = findRoute(admissionsModule.default, path, method);
     assert.ok(middleware.includes('verifyToken'), `${method.toUpperCase()} ${path} must verify authentication`);
     assert.ok(middleware.includes('requireAdmin'), `${method.toUpperCase()} ${path} must require admin`);
+  }
+});
+
+test('student status controls require an administrator and preserve pending approval', async () => {
+  const middleware = findRoute(studentsModule.default, '/:id/status', 'patch');
+  assert.ok(middleware.includes('verifyToken'));
+  assert.ok(middleware.includes('requireAdmin'));
+
+  const layer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/:id/status' && item.route.methods.patch
+  );
+  const handler = layer.route.stack.at(-1).handle;
+  const original = { find: dbAdapter.find, update: dbAdapter.update };
+  const updates = [];
+  let records = {
+    students: [{
+      id: 'student-id',
+      registrationNo: 'ITH-STATUS-1',
+      email: 'student@example.com',
+      admissionConfirmed: true,
+      status: 'ACTIVE'
+    }],
+    admissions: [{
+      id: 'admission-id',
+      registrationNo: 'ITH-STATUS-1',
+      email: 'student@example.com',
+      admissionConfirmed: true,
+      status: 'Confirmed'
+    }],
+    users: [{ id: 'user-id', email: 'student@example.com', role: 'student', verified: true, status: 'ACTIVE' }]
+  };
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  dbAdapter.find = async collection => records[collection] || [];
+  dbAdapter.update = async (collection, id, fields) => {
+    updates.push({ collection, id, fields });
+    return { ...fields, id };
+  };
+
+  try {
+    await handler({ params: { id: 'ITH-STATUS-1' }, body: { active: false } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.equal(updates.length, 3);
+    assert.equal(updates.find(update => update.collection === 'students').fields.status, 'INACTIVE');
+    assert.equal(updates.find(update => update.collection === 'admissions').fields.accountStatus, 'INACTIVE');
+    assert.equal(updates.find(update => update.collection === 'users').fields.status, 'INACTIVE');
+    assert.equal(updates.find(update => update.collection === 'users').fields.verified, undefined);
+
+    updates.length = 0;
+    records = {
+      students: [{ id: 'student-id', registrationNo: 'ITH-STATUS-1', email: 'student@example.com', status: 'PENDING_REVIEW' }],
+      admissions: [{ id: 'admission-id', registrationNo: 'ITH-STATUS-1', email: 'student@example.com', status: 'Pending Verification' }],
+      users: [{ id: 'user-id', email: 'student@example.com', role: 'student', verified: false, status: 'PENDING_REVIEW' }]
+    };
+    response.statusCode = 200;
+    response.body = null;
+    await handler({ params: { id: 'ITH-STATUS-1' }, body: { active: true } }, response);
+    assert.equal(response.statusCode, 409);
+    assert.equal(updates.length, 0);
+
+    records = {
+      students: [],
+      admissions: [],
+      users: [{ id: 'admin-id', email: 'admin@example.com', role: 'superadmin', verified: true }]
+    };
+    response.statusCode = 200;
+    await handler({ params: { id: 'admin@example.com' }, body: { active: false } }, response);
+    assert.equal(response.statusCode, 404);
+    assert.equal(updates.length, 0);
+  } finally {
+    dbAdapter.find = original.find;
+    dbAdapter.update = original.update;
+  }
+});
+
+test('deactivated student accounts cannot sign in through either login route', async () => {
+  const originalFind = dbAdapter.find;
+  dbAdapter.find = async collection => collection === 'users'
+    ? [{
+      id: 'student-user',
+      email: 'student@example.com',
+      password: '$2b$12$not-used-in-this-test',
+      role: 'student',
+      verified: true,
+      status: 'INACTIVE'
+    }]
+    : [];
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    const loginRoutes = [
+      [authModule.default, '/login'],
+      [studentsModule.default, '/login']
+    ];
+    for (const [router, path] of loginRoutes) {
+      const layer = router.stack.find(item => item.route?.path === path && item.route.methods.post);
+      assert.ok(layer, `Expected POST ${path} login route`);
+      await layer.route.stack.at(-1).handle({
+        body: { email: 'student@example.com', password: 'not-checked' }
+      }, response);
+      assert.equal(response.statusCode, 403);
+      assert.match(response.body.message, /deactivated/i);
+      response.statusCode = 200;
+      response.body = null;
+    }
+  } finally {
+    dbAdapter.find = originalFind;
   }
 });
 

@@ -1,5 +1,70 @@
 <template>
-  <section class="admin-dashboard" aria-labelledby="admin-title">
+  <section
+    class="admin-dashboard"
+    :aria-labelledby="selectedStudent ? 'student-detail-title' : 'admin-title'"
+  >
+    <template v-if="selectedStudent">
+      <section class="student-detail-page" aria-labelledby="student-detail-title">
+        <button class="detail-back-button" type="button" @click="backToStudentList">
+          <span aria-hidden="true">←</span> Back to student list
+        </button>
+        <header class="student-detail-header">
+          <div>
+            <p class="admin-eyebrow"><span></span> Student profile</p>
+            <h1 id="student-detail-title">{{ studentName(selectedStudent) }}</h1>
+            <p>{{ selectedStudent.email || 'No email provided' }}</p>
+          </div>
+          <div class="student-detail-actions">
+            <template v-if="!isEditing">
+              <button class="admin-cancel-button" type="button" @click="beginEdit">Edit details</button>
+              <button
+                v-if="canChangeStudentStatus(selectedStudent)"
+                :class="isStudentActive(selectedStudent) ? 'student-deactivate-button' : 'admin-approve-button'"
+                type="button"
+                :disabled="isUpdatingStatus"
+                @click="toggleStudentStatus"
+              >
+                {{ isUpdatingStatus ? 'Updating…' : isStudentActive(selectedStudent) ? 'Deactivate' : 'Activate' }}
+              </button>
+            </template>
+            <template v-else>
+              <button class="admin-cancel-button" type="button" :disabled="isSavingStudent" @click="cancelEdit">
+                Cancel
+              </button>
+              <button class="admin-approve-button" type="submit" form="student-edit-form" :disabled="isSavingStudent">
+                {{ isSavingStudent ? 'Saving…' : 'Save changes' }}
+              </button>
+            </template>
+          </div>
+        </header>
+
+        <p v-if="studentActionError" class="admin-alert" role="alert">{{ studentActionError }}</p>
+        <p v-if="studentActionSuccess" class="admin-success" role="status">{{ studentActionSuccess }}</p>
+        <p v-if="!canChangeStudentStatus(selectedStudent)" class="student-pending-note">
+          This registration must be approved from Pending applications before its account can be activated.
+        </p>
+
+        <dl v-if="!isEditing" class="student-detail-grid">
+          <div v-for="detail in selectedStudentDetails" :key="detail.label">
+            <dt>{{ detail.label }}</dt>
+            <dd>{{ detail.value }}</dd>
+          </div>
+        </dl>
+
+        <form v-else id="student-edit-form" class="student-edit-grid" @submit.prevent="saveStudent">
+          <label v-for="field in studentEditFields" :key="field.key">
+            <span>{{ field.label }}</span>
+            <textarea
+              v-if="field.type === 'textarea'"
+              v-model="editForm[field.key]"
+              rows="3"
+            ></textarea>
+            <input v-else v-model="editForm[field.key]" :type="field.type">
+          </label>
+        </form>
+      </section>
+    </template>
+    <template v-else>
     <header class="admin-welcome">
       <div>
         <p class="admin-eyebrow"><span></span> IT HUNT administration</p>
@@ -184,53 +249,35 @@
           <span class="student-status">{{ student.academicStatus || student.status || 'Status unavailable' }}</span>
           <div class="student-record-action">
             <span>Action</span>
-            <button type="button" @click="selectedStudent = student">View details</button>
+            <button
+              type="button"
+              class="student-view-button"
+              :aria-label="`View ${studentName(student)} details`"
+              title="View details"
+              @click="openStudentDetails(student)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
+                <circle cx="12" cy="12" r="2.7" />
+              </svg>
+            </button>
           </div>
         </article>
       </div>
     </section>
-
-    <div
-      v-if="selectedStudent"
-      class="student-detail-backdrop"
-      @click.self="selectedStudent = null"
-    >
-      <section
-        class="student-detail-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="student-detail-title"
-        tabindex="-1"
-        @keydown.esc.stop="selectedStudent = null"
-      >
-        <header class="student-detail-header">
-          <div>
-            <p class="admin-eyebrow"><span></span> Student profile</p>
-            <h2 id="student-detail-title">{{ studentName(selectedStudent) }}</h2>
-          </div>
-          <button
-            class="student-detail-close"
-            type="button"
-            aria-label="Close student details"
-            @click="selectedStudent = null"
-          >
-            ×
-          </button>
-        </header>
-        <dl class="student-detail-grid">
-          <div v-for="detail in selectedStudentDetails" :key="detail.label">
-            <dt>{{ detail.label }}</dt>
-            <dd>{{ detail.value }}</dd>
-          </div>
-        </dl>
-      </section>
-    </div>
+    </template>
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { approveAdmission, getAdmissions, getStudents } from '../../utils/authApi.js';
+import {
+  approveAdmission,
+  getAdmissions,
+  getStudents,
+  setStudentActive,
+  updateStudent
+} from '../../utils/authApi.js';
 
 const props = defineProps({
   session: {
@@ -248,6 +295,12 @@ const isLoadingStudents = ref(true);
 const searchQuery = ref('');
 const studentQuery = ref('');
 const selectedStudent = ref(null);
+const isEditing = ref(false);
+const editForm = ref({});
+const isSavingStudent = ref(false);
+const isUpdatingStatus = ref(false);
+const studentActionError = ref('');
+const studentActionSuccess = ref('');
 const confirmingId = ref('');
 const approvingId = ref('');
 const errorMessage = ref('');
@@ -309,6 +362,20 @@ const studentDetailFields = [
   { label: 'Registered', keys: ['createdAt', 'date'] }
 ];
 
+const studentEditFields = [
+  { key: 'name', label: 'Full name', type: 'text' },
+  { key: 'phone', label: 'Phone', type: 'tel' },
+  { key: 'course', label: 'Course', type: 'text' },
+  { key: 'dob', label: 'Date of birth', type: 'date' },
+  { key: 'gender', label: 'Gender', type: 'text' },
+  { key: 'guardianName', label: 'Guardian name', type: 'text' },
+  { key: 'guardianPhone', label: 'Guardian phone', type: 'tel' },
+  { key: 'qualification', label: 'Qualification', type: 'text' },
+  { key: 'district', label: 'District', type: 'text' },
+  { key: 'state', label: 'State', type: 'text' },
+  { key: 'address', label: 'Address', type: 'textarea' }
+];
+
 const selectedStudentDetails = computed(() => {
   if (!selectedStudent.value) return [];
   return studentDetailFields.map(({ label, keys }) => ({
@@ -326,6 +393,14 @@ const studentKey = student => String(
   student.id || student.registrationNo || student.registrationNumber || student.enrollmentNumber || student.email
 );
 const studentName = student => student.name || student.fullName || student.studentName || 'Student';
+const studentIdentifier = student => String(
+  student.registrationNo || student.registrationNumber || student.enrollmentNumber || student.id || student.email || ''
+);
+const studentStatus = student => String(student.academicStatus || student.status || '').trim().toLowerCase();
+const isStudentActive = student => ['active', 'confirmed', 'approved', 'enrolled'].includes(studentStatus(student));
+const canChangeStudentStatus = student => [
+  'active', 'confirmed', 'approved', 'enrolled', 'inactive', 'deactivated'
+].includes(studentStatus(student));
 
 const initials = name => name
   .split(/\s+/)
@@ -381,6 +456,106 @@ const loadStudents = async () => {
   }
 };
 
+const openStudentDetails = student => {
+  selectedStudent.value = { ...student };
+  isEditing.value = false;
+  studentActionError.value = '';
+  studentActionSuccess.value = '';
+};
+
+const backToStudentList = () => {
+  selectedStudent.value = null;
+  isEditing.value = false;
+  studentActionError.value = '';
+  studentActionSuccess.value = '';
+};
+
+const beginEdit = () => {
+  studentActionError.value = '';
+  studentActionSuccess.value = '';
+  editForm.value = Object.fromEntries(
+    studentEditFields.map(({ key }) => [
+      key,
+      selectedStudent.value[key] || (key === 'name' ? studentName(selectedStudent.value) : '')
+    ])
+  );
+  if (!editForm.value.phone) editForm.value.phone = selectedStudent.value.mobile || '';
+  if (!editForm.value.guardianName) editForm.value.guardianName = selectedStudent.value.fatherName || '';
+  isEditing.value = true;
+};
+
+const cancelEdit = () => {
+  isEditing.value = false;
+  studentActionError.value = '';
+};
+
+const saveStudent = async () => {
+  const id = studentIdentifier(selectedStudent.value);
+  if (!id) {
+    studentActionError.value = 'This student has no registration ID and cannot be updated.';
+    return;
+  }
+
+  isSavingStudent.value = true;
+  studentActionError.value = '';
+  studentActionSuccess.value = '';
+  try {
+    const response = await updateStudent(props.session.token, id, editForm.value);
+    const savedStudent = { ...selectedStudent.value, ...response.data, ...editForm.value };
+    selectedStudent.value = savedStudent;
+    students.value = students.value.map(student =>
+      studentKey(student) === studentKey(savedStudent) ? savedStudent : student
+    );
+    isEditing.value = false;
+    studentActionSuccess.value = 'Student details updated.';
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    studentActionError.value = error.message || 'Could not update student details.';
+  } finally {
+    isSavingStudent.value = false;
+  }
+};
+
+const toggleStudentStatus = async () => {
+  const id = studentIdentifier(selectedStudent.value);
+  if (!id) {
+    studentActionError.value = 'This student has no registration ID and cannot be updated.';
+    return;
+  }
+
+  const active = !isStudentActive(selectedStudent.value);
+  isUpdatingStatus.value = true;
+  studentActionError.value = '';
+  studentActionSuccess.value = '';
+  try {
+    const response = await setStudentActive(props.session.token, id, active);
+    const status = active ? 'ACTIVE' : 'INACTIVE';
+    const updatedStudent = {
+      ...selectedStudent.value,
+      ...response.data,
+      active,
+      status,
+      academicStatus: status
+    };
+    selectedStudent.value = updatedStudent;
+    students.value = students.value.map(student =>
+      studentKey(student) === studentKey(updatedStudent) ? updatedStudent : student
+    );
+    studentActionSuccess.value = `Student account ${active ? 'activated' : 'deactivated'}.`;
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    studentActionError.value = error.message || 'Could not update student account status.';
+  } finally {
+    isUpdatingStatus.value = false;
+  }
+};
+
 const beginApproval = admission => {
   confirmingId.value = admissionKey(admission);
   approvalError.value = '';
@@ -411,6 +586,7 @@ const approve = async admission => {
     }
     confirmingId.value = '';
     successMessage.value = `${admissionName(admission)} was approved. Their account is now active.`;
+    await loadStudents();
   } catch (error) {
     if (error.status === 401) {
       emit('session-expired');
@@ -856,16 +1032,15 @@ onMounted(() => {
 }
 
 .student-record-action button {
-  min-height: 36px;
-  padding: 0.45rem 0.75rem;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
   border: 1px solid #b9d8bd;
-  border-radius: 999px;
+  border-radius: 50%;
   color: #2b765e;
   background: #fff;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 750;
-  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -875,26 +1050,37 @@ onMounted(() => {
   background: #2b9b78;
 }
 
-.student-detail-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(25, 45, 37, 0.5);
+.student-view-button svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
 }
 
-.student-detail-dialog {
-  width: min(100%, 680px);
-  max-height: min(85vh, 760px);
-  overflow: auto;
-  padding: clamp(1.1rem, 4vw, 1.75rem);
+.student-detail-page {
+  padding: clamp(1.25rem, 4vw, 2rem);
   border: 1px solid #dce8c7;
-  border-radius: 20px;
-  outline: 0;
-  background: #fff;
-  box-shadow: 0 24px 80px rgba(20, 42, 32, 0.24);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 48px rgba(73, 104, 67, 0.09);
+}
+
+.detail-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 1.4rem;
+  padding: 0;
+  border: 0;
+  color: #2b765e;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
 }
 
 .student-detail-header {
@@ -906,26 +1092,57 @@ onMounted(() => {
 }
 
 .student-detail-header .admin-eyebrow {
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.4rem;
 }
 
-.student-detail-header h2 {
+.student-detail-header h1 {
   margin: 0;
   color: #1f3b34;
-  font-size: clamp(1.35rem, 4vw, 1.8rem);
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
 }
 
-.student-detail-close {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  border: 1px solid #dce8c7;
-  border-radius: 50%;
-  color: #42675a;
-  background: #f7faef;
-  font-size: 1.5rem;
-  line-height: 1;
+.student-detail-header > div > p:last-child {
+  margin: 0.35rem 0 0;
+  color: #718278;
+}
+
+.student-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.student-deactivate-button {
+  min-height: 42px;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid #d59b92;
+  border-radius: 999px;
+  color: #923d33;
+  background: #fff0ec;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
   cursor: pointer;
+}
+
+.student-deactivate-button:hover:not(:disabled) {
+  color: #fff;
+  background: #a64e43;
+}
+
+.student-deactivate-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.student-pending-note {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 11px;
+  color: #80600c;
+  background: #fff3c4;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
 .student-detail-grid {
@@ -955,6 +1172,50 @@ onMounted(() => {
   font-size: 0.86rem;
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+
+.student-edit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+}
+
+.student-edit-grid label {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  color: #60736a;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.student-edit-grid label:last-child {
+  grid-column: 1 / -1;
+}
+
+.student-edit-grid input,
+.student-edit-grid textarea {
+  width: 100%;
+  min-height: 42px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #d2dec2;
+  border-radius: 10px;
+  outline: 0;
+  color: #263d35;
+  background: #fcfdf9;
+  font: inherit;
+  font-weight: 500;
+}
+
+.student-edit-grid textarea {
+  resize: vertical;
+}
+
+.student-edit-grid input:focus,
+.student-edit-grid textarea:focus {
+  border-color: #36b78f;
+  box-shadow: 0 0 0 3px rgba(54, 183, 143, 0.13);
 }
 
 .sr-only {
@@ -1000,6 +1261,11 @@ onMounted(() => {
 
   .student-record-action {
     justify-items: start;
+  }
+
+  .student-detail-header {
+    align-items: flex-start;
+    flex-direction: column;
   }
 
   .student-status {
@@ -1049,6 +1315,14 @@ onMounted(() => {
 
   .student-detail-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-edit-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-edit-grid label:last-child {
+    grid-column: auto;
   }
 
   .application-actions {

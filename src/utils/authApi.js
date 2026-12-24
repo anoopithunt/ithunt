@@ -55,6 +55,22 @@ export async function getStudents(token) {
   return response.students || response.data || [];
 }
 
+export function updateStudent(token, studentId, details) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}`, {
+    method: 'PUT',
+    token,
+    data: details
+  });
+}
+
+export function setStudentActive(token, studentId, active) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}/status`, {
+    method: 'PATCH',
+    token,
+    data: { active }
+  });
+}
+
 export async function approveAdmission(token, admissionId) {
   return requestJson(`/api/admissions/${encodeURIComponent(admissionId)}/confirm`, {
     method: 'POST',
