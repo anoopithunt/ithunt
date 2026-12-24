@@ -1,10 +1,10 @@
 <template>
   <header class="home-header">
     <a class="home-brand" href="/" aria-label="IT HUNT home">
-      <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="52" height="52">
+      <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="64" height="64">
       <span>
         <strong>IT HUNT</strong>
-        <small>Technology learning &amp; software</small>
+        <small>Software Solutions &amp; IT Career Development</small>
       </span>
     </a>
 
