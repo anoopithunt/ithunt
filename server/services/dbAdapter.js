@@ -37,7 +37,12 @@ export const MODELS = {
 
 async function ensureConnection() {
   if (!isMongoConnected()) {
-    await connectMongo();
+    const connected = await connectMongo();
+    if (!connected || !isMongoConnected()) {
+      const error = new Error('Database is unavailable. Please try again shortly.');
+      error.code = 'MONGO_UNAVAILABLE';
+      throw error;
+    }
   }
 }
 
