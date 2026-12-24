@@ -946,6 +946,9 @@ const handleFormSubmit = () => {
   font-weight: 500;
   transition: all 0.3s ease;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 48px;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35) !important;
   backdrop-filter: blur(8px);
 }
@@ -1025,13 +1028,13 @@ select.form-control option {
 /* Grids */
 .form-grid-2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
 .form-grid-3 {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.5rem;
 }
 
@@ -1181,7 +1184,8 @@ select.form-control option {
 /* MoneyMath-inspired light finance theme */
 .nielit-project-section {
   min-height: 100vh;
-  padding: 2.5rem 1rem 3.5rem !important;
+  width: 100%;
+  padding: clamp(1.25rem, 4vw, 2.5rem) clamp(0.75rem, 3vw, 1.5rem) 3.5rem !important;
   background:
     radial-gradient(circle at 8% 16%, rgba(255, 217, 68, 0.22) 0 5px, transparent 6px),
     radial-gradient(circle at 92% 24%, rgba(54, 183, 143, 0.16) 0 7px, transparent 8px),
@@ -1207,7 +1211,16 @@ select.form-control option {
 
 .nielit-container {
   position: relative;
+  width: min(100%, 980px);
   max-width: 980px;
+  min-width: 0;
+}
+
+.nielit-form,
+.form-section-group,
+.form-field,
+.section-title-wrap {
+  min-width: 0;
 }
 
 .page-header {
@@ -1404,5 +1417,138 @@ select.form-control option {
 
 .nielit-hindi-watermark .hindi-trust-sub {
   color: #718278;
+}
+
+@media (min-width: 641px) and (max-width: 900px) {
+  .nielit-project-section {
+    padding-inline: 1.25rem !important;
+  }
+
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .nielit-project-section {
+    padding: 1.25rem 0.75rem 2rem !important;
+  }
+
+  .nielit-project-section::before {
+    width: 180px;
+    height: 180px;
+    right: 0;
+    top: 0.5rem;
+  }
+
+  .page-header {
+    margin-bottom: 1rem;
+  }
+
+  .modal-badge-pill {
+    max-width: 100%;
+    padding: 0.4rem 0.7rem;
+    font-size: 0.65rem;
+    letter-spacing: 0.02em;
+    text-align: left;
+  }
+
+  .page-title {
+    font-size: clamp(1.65rem, 7.5vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+  }
+
+  .page-subtitle {
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+  }
+
+  .nielit-steps-pill-strip {
+    width: 100%;
+    padding: 0.3rem;
+  }
+
+  .step-pill {
+    min-width: 0;
+  }
+
+  .form-section-group {
+    padding: 1rem;
+    border-left-width: 5px;
+    border-radius: 18px;
+  }
+
+  .form-section-header {
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding-bottom: 1rem;
+  }
+
+  .section-title-wrap {
+    align-items: flex-start;
+    gap: 0.7rem;
+  }
+
+  .section-icon-badge {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    font-size: 1.35rem;
+  }
+
+  .form-section-heading {
+    font-size: 1.1rem;
+    line-height: 1.3;
+  }
+
+  .form-section-sub {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .section-badge-req {
+    font-size: 0.65rem;
+  }
+
+  .form-grid-2,
+  .form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .form-control {
+    padding: 0.75rem 0.9rem !important;
+    font-size: 1rem;
+  }
+
+  .doc-guarantee-ribbon {
+    padding: 1rem;
+  }
+
+  .modal-actions-bar {
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .nielit-project-section {
+    padding-inline: 0.5rem !important;
+  }
+
+  .form-section-group {
+    padding: 0.85rem;
+  }
+
+  .step-pill.active {
+    padding-right: 0.6rem;
+  }
+
+  .step-pill .step-text {
+    font-size: 0.75rem;
+  }
 }
 </style>

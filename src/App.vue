@@ -41,14 +41,26 @@ const openPdfPreview = async (project) => {
 </script>
 
 <style>
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html,
 body,
 #app {
   min-height: 100%;
+  width: 100%;
   margin: 0;
 }
 
+html {
+  min-width: 320px;
+}
+
 body {
+  min-width: 320px;
   background:
     radial-gradient(circle at 12% 18%, rgba(255, 214, 63, 0.18), transparent 18rem),
     radial-gradient(circle at 88% 82%, rgba(54, 183, 143, 0.12), transparent 22rem),
@@ -59,5 +71,7 @@ body {
 
 .nielit-app {
   min-height: 100vh;
+  min-width: 0;
+  width: 100%;
 }
 </style>

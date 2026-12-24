@@ -597,6 +597,12 @@ onUnmounted(() => {
 
 <style scoped>
 .secure-preview-overlay {
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  height: 100dvh;
+  box-sizing: border-box;
+  padding: 1rem;
   background: rgba(53, 78, 68, 0.72);
   backdrop-filter: blur(12px);
   display: flex;
@@ -606,9 +612,11 @@ onUnmounted(() => {
 }
 
 .secure-preview-card {
-  width: 96vw;
+  width: min(100%, 1050px);
   max-width: 1050px;
-  height: 94vh;
+  height: min(94vh, 1000px);
+  height: min(94dvh, 1000px);
+  min-height: 0;
   background: #f2f8e7;
   border: 1px solid #d9e6bd;
   border-radius: 16px;
@@ -632,6 +640,7 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .security-banner-info {
@@ -670,6 +679,8 @@ onUnmounted(() => {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s ease;
+  min-width: 44px;
+  min-height: 40px;
 }
 
 .page-nav-btn.active, .page-nav-btn:hover {
@@ -680,6 +691,8 @@ onUnmounted(() => {
 
 .secure-pages-scroll-viewport {
   flex: 1;
+  min-height: 0;
+  width: 100%;
   overflow-y: auto;
   padding: 1.5rem;
   display: flex;
@@ -707,6 +720,7 @@ onUnmounted(() => {
 }
 
 .secure-page-wrapper {
+  max-width: 100%;
   background: #ffffff;
   box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
   border-radius: 6px;
@@ -740,12 +754,40 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
 }
 
 .security-status-lbl {
+  min-width: 0;
+  overflow-wrap: anywhere;
   color: #718278;
   font-size: 0.85rem;
   font-weight: 700;
+}
+
+.modal-close-btn,
+.secure-preview-footer .btn-primary {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #36b78f;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.modal-close-btn {
+  padding: 0.5rem 0.8rem;
+  background: #fff;
+  border: 1px solid #d8e3c3;
+  color: #35564b;
+}
+
+.secure-preview-footer .btn-primary {
+  padding: 0.65rem 1rem;
 }
 
 .email-status-sent {
@@ -768,10 +810,10 @@ onUnmounted(() => {
 
 @media (max-width: 640px) {
   .secure-preview-card {
-    width: 98vw;
-    height: 95dvh;
-    height: 95vh;
-    border-radius: 12px;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 14px;
   }
 
   .security-banner {
@@ -779,6 +821,18 @@ onUnmounted(() => {
     align-items: flex-start;
     padding: 0.75rem 1rem;
     gap: 0.75rem;
+  }
+
+  .security-banner-info {
+    width: 100%;
+    align-items: flex-start;
+    padding-right: 2.5rem;
+  }
+
+  .modal-close-btn {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
   }
   
   .page-nav-capsule {
@@ -797,6 +851,10 @@ onUnmounted(() => {
     align-items: stretch;
     text-align: center;
     padding: 0.75rem 1rem;
+  }
+
+  .secure-preview-footer .btn-primary {
+    width: 100%;
   }
 }
 </style>
