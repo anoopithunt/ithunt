@@ -182,9 +182,49 @@
             <strong>{{ student.phone || student.mobile || '—' }}</strong>
           </div>
           <span class="student-status">{{ student.academicStatus || student.status || 'Status unavailable' }}</span>
+          <div class="student-record-action">
+            <span>Action</span>
+            <button type="button" @click="selectedStudent = student">View details</button>
+          </div>
         </article>
       </div>
     </section>
+
+    <div
+      v-if="selectedStudent"
+      class="student-detail-backdrop"
+      @click.self="selectedStudent = null"
+    >
+      <section
+        class="student-detail-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="student-detail-title"
+        tabindex="-1"
+        @keydown.esc.stop="selectedStudent = null"
+      >
+        <header class="student-detail-header">
+          <div>
+            <p class="admin-eyebrow"><span></span> Student profile</p>
+            <h2 id="student-detail-title">{{ studentName(selectedStudent) }}</h2>
+          </div>
+          <button
+            class="student-detail-close"
+            type="button"
+            aria-label="Close student details"
+            @click="selectedStudent = null"
+          >
+            ×
+          </button>
+        </header>
+        <dl class="student-detail-grid">
+          <div v-for="detail in selectedStudentDetails" :key="detail.label">
+            <dt>{{ detail.label }}</dt>
+            <dd>{{ detail.value }}</dd>
+          </div>
+        </dl>
+      </section>
+    </div>
   </section>
 </template>
 
@@ -207,6 +247,7 @@ const students = ref([]);
 const isLoadingStudents = ref(true);
 const searchQuery = ref('');
 const studentQuery = ref('');
+const selectedStudent = ref(null);
 const confirmingId = ref('');
 const approvingId = ref('');
 const errorMessage = ref('');
@@ -249,6 +290,31 @@ const filteredStudents = computed(() => {
     student.enrollmentNumber,
     student.id
   ].some(value => String(value || '').toLowerCase().includes(query)));
+});
+
+const studentDetailFields = [
+  { label: 'Registration ID', keys: ['registrationNo', 'registrationNumber', 'enrollmentNumber', 'id'] },
+  { label: 'Email', keys: ['email'] },
+  { label: 'Phone', keys: ['phone', 'mobile'] },
+  { label: 'Course', keys: ['course', 'track'] },
+  { label: 'Status', keys: ['academicStatus', 'status'] },
+  { label: 'Date of birth', keys: ['dob', 'dateOfBirth'] },
+  { label: 'Gender', keys: ['gender'] },
+  { label: 'Guardian', keys: ['guardianName', 'fatherName'] },
+  { label: 'Guardian phone', keys: ['guardianPhone', 'fatherPhone'] },
+  { label: 'Qualification', keys: ['qualification'] },
+  { label: 'District', keys: ['district'] },
+  { label: 'State', keys: ['state'] },
+  { label: 'Address', keys: ['address'] },
+  { label: 'Registered', keys: ['createdAt', 'date'] }
+];
+
+const selectedStudentDetails = computed(() => {
+  if (!selectedStudent.value) return [];
+  return studentDetailFields.map(({ label, keys }) => ({
+    label,
+    value: keys.map(key => selectedStudent.value[key]).find(value => value !== undefined && value !== null && value !== '') || '—'
+  }));
 });
 
 const admissionKey = admission => String(
@@ -721,7 +787,7 @@ onMounted(() => {
 
 .student-record {
   display: grid;
-  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(100px, 1fr)) auto;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(100px, 1fr)) auto auto;
   align-items: center;
   gap: 1rem;
   padding: 0.85rem;
@@ -778,6 +844,119 @@ onMounted(() => {
   text-align: center;
 }
 
+.student-record-action {
+  display: grid;
+  justify-items: end;
+  gap: 0.3rem;
+}
+
+.student-record-action > span {
+  color: #829087;
+  font-size: 0.7rem;
+}
+
+.student-record-action button {
+  min-height: 36px;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #b9d8bd;
+  border-radius: 999px;
+  color: #2b765e;
+  background: #fff;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.student-record-action button:hover {
+  border-color: #2b9b78;
+  color: #fff;
+  background: #2b9b78;
+}
+
+.student-detail-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(25, 45, 37, 0.5);
+}
+
+.student-detail-dialog {
+  width: min(100%, 680px);
+  max-height: min(85vh, 760px);
+  overflow: auto;
+  padding: clamp(1.1rem, 4vw, 1.75rem);
+  border: 1px solid #dce8c7;
+  border-radius: 20px;
+  outline: 0;
+  background: #fff;
+  box-shadow: 0 24px 80px rgba(20, 42, 32, 0.24);
+}
+
+.student-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.student-detail-header .admin-eyebrow {
+  margin-bottom: 0.35rem;
+}
+
+.student-detail-header h2 {
+  margin: 0;
+  color: #1f3b34;
+  font-size: clamp(1.35rem, 4vw, 1.8rem);
+}
+
+.student-detail-close {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 1px solid #dce8c7;
+  border-radius: 50%;
+  color: #42675a;
+  background: #f7faef;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.student-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.student-detail-grid > div {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #e8eee0;
+  border-radius: 11px;
+  background: #fcfdf9;
+}
+
+.student-detail-grid dt {
+  margin-bottom: 0.3rem;
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.student-detail-grid dd {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.86rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -817,6 +996,10 @@ onMounted(() => {
 
   .student-record-heading {
     grid-column: 1 / -1;
+  }
+
+  .student-record-action {
+    justify-items: start;
   }
 
   .student-status {
@@ -862,6 +1045,10 @@ onMounted(() => {
 
   .student-record-detail strong {
     font-size: 0.76rem;
+  }
+
+  .student-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .application-actions {
