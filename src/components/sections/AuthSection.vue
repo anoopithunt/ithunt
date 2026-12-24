@@ -86,14 +86,32 @@
           </label>
           <label class="auth-field">
             <span>Password</span>
-            <input
-              v-model="loginPassword"
-              type="password"
-              name="loginPassword"
-              autocomplete="current-password"
-              placeholder="Enter your password"
-              required
-            >
+            <div class="auth-password-control">
+              <input
+                v-model="loginPassword"
+                :type="showLoginPassword ? 'text' : 'password'"
+                name="loginPassword"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+              >
+              <button
+                class="auth-password-toggle"
+                type="button"
+                :aria-label="showLoginPassword ? 'Hide password' : 'Show password'"
+                @click="showLoginPassword = !showLoginPassword"
+              >
+                <svg v-if="showLoginPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 3l18 18" />
+                  <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                  <path d="M9.9 5.2A10.7 10.7 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 004.1-.8" />
+                </svg>
+                <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </button>
+            </div>
           </label>
           <p v-if="errorMessage" class="auth-message auth-error" role="alert">{{ errorMessage }}</p>
           <button class="auth-submit" type="submit" :disabled="isSubmitting">
@@ -144,27 +162,63 @@
           <div class="auth-field-grid">
             <label class="auth-field">
               <span>Password <small>(at least 12 characters)</small></span>
-              <input
-                v-model="signup.password"
-                type="password"
-                autocomplete="new-password"
-                minlength="12"
-                maxlength="72"
-                placeholder="Create a strong password"
-                required
-              >
+              <div class="auth-password-control">
+                <input
+                  v-model="signup.password"
+                  :type="showSignupPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  minlength="12"
+                  maxlength="72"
+                  placeholder="Create a strong password"
+                  required
+                >
+                <button
+                  class="auth-password-toggle"
+                  type="button"
+                  :aria-label="showSignupPassword ? 'Hide password' : 'Show password'"
+                  @click="showSignupPassword = !showSignupPassword"
+                >
+                  <svg v-if="showSignupPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                    <path d="M9.9 5.2A10.7 10.7 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 004.1-.8" />
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
             </label>
             <label class="auth-field">
               <span>Confirm password</span>
-              <input
-                v-model="signup.confirmPassword"
-                type="password"
-                autocomplete="new-password"
-                minlength="12"
-                maxlength="72"
-                placeholder="Enter it again"
-                required
-              >
+              <div class="auth-password-control">
+                <input
+                  v-model="signup.confirmPassword"
+                  :type="showConfirmPassword ? 'text' : 'password'"
+                  autocomplete="new-password"
+                  minlength="12"
+                  maxlength="72"
+                  placeholder="Enter it again"
+                  required
+                >
+                <button
+                  class="auth-password-toggle"
+                  type="button"
+                  :aria-label="showConfirmPassword ? 'Hide password' : 'Show password'"
+                  @click="showConfirmPassword = !showConfirmPassword"
+                >
+                  <svg v-if="showConfirmPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 3l18 18" />
+                    <path d="M10.6 10.6a2 2 0 002.8 2.8" />
+                    <path d="M9.9 5.2A10.7 10.7 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.7 10.7 0 004.1-.8" />
+                  </svg>
+                  <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
             </label>
           </div>
           <p v-if="errorMessage" class="auth-message auth-error" role="alert">{{ errorMessage }}</p>
@@ -192,6 +246,9 @@ const registeredEmail = ref('');
 const signedInUser = ref(null);
 const loginIdentifier = ref('');
 const loginPassword = ref('');
+const showLoginPassword = ref(false);
+const showSignupPassword = ref(false);
+const showConfirmPassword = ref(false);
 const signup = reactive({
   name: '',
   fatherName: '',
@@ -423,6 +480,46 @@ const handleSignUp = async () => {
   background: #fcfdf9;
   font: inherit;
   font-size: 0.9rem;
+}
+
+.auth-password-control {
+  position: relative;
+}
+
+.auth-password-control input {
+  padding-right: 3rem;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 8px;
+  color: #718278;
+  background: transparent;
+  cursor: pointer;
+}
+
+.auth-password-toggle:hover {
+  color: #2b765e;
+  background: #edf5e6;
+}
+
+.auth-password-toggle:focus-visible {
+  outline: 2px solid #36b78f;
+  outline-offset: 1px;
+}
+
+.auth-password-toggle svg {
+  width: 19px;
+  height: 19px;
 }
 
 .auth-field input::placeholder {
