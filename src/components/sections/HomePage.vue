@@ -103,6 +103,16 @@ const emit = defineEmits(['project-form']);
   min-width: 0;
 }
 
+.home-copy > * {
+  animation: home-rise-in 700ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+}
+
+.home-copy > :nth-child(1) { animation-delay: 50ms; }
+.home-copy > :nth-child(2) { animation-delay: 120ms; }
+.home-copy > :nth-child(3) { animation-delay: 190ms; }
+.home-copy > :nth-child(4) { animation-delay: 260ms; }
+.home-copy > :nth-child(5) { animation-delay: 330ms; }
+
 .home-copy h1 {
   margin: 0;
   color: #1f3b34;
@@ -197,6 +207,7 @@ const emit = defineEmits(['project-form']);
     radial-gradient(circle at 83% 27%, rgba(54, 183, 143, 0.2) 0 8px, transparent 9px),
     linear-gradient(145deg, #f8f6d8, #e1f1d1 58%, #d2ebd8);
   box-shadow: 0 26px 65px rgba(70, 104, 67, 0.12);
+  animation: home-visual-in 850ms cubic-bezier(0.2, 0.75, 0.25, 1) 100ms both;
 }
 
 .visual-orbit {
@@ -209,6 +220,7 @@ const emit = defineEmits(['project-form']);
 .orbit-one {
   width: 310px;
   height: 310px;
+  animation: orbit-turn 34s linear infinite;
 }
 
 .orbit-two {
@@ -216,6 +228,7 @@ const emit = defineEmits(['project-form']);
   height: 220px;
   border-style: dashed;
   border-color: rgba(194, 169, 57, 0.38);
+  animation: orbit-turn 26s linear infinite reverse;
 }
 
 .visual-mark {
@@ -242,6 +255,7 @@ const emit = defineEmits(['project-form']);
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 18px 40px rgba(58, 97, 70, 0.15);
   backdrop-filter: blur(12px);
+  animation: card-float 6s ease-in-out 850ms infinite;
 }
 
 .learning-card-label {
@@ -301,6 +315,7 @@ const emit = defineEmits(['project-form']);
 .bubble-learn {
   top: 22%;
   left: 9%;
+  animation: bubble-float 4.5s ease-in-out infinite;
 }
 
 .bubble-grow {
@@ -308,6 +323,11 @@ const emit = defineEmits(['project-form']);
   bottom: 17%;
   color: #685b18;
   background: #f0d95c;
+  animation: bubble-float 5.2s ease-in-out -1.5s infinite;
+}
+
+.purpose-heading {
+  animation: home-rise-in 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
 }
 
 .purpose-section {
@@ -350,6 +370,22 @@ const emit = defineEmits(['project-form']);
   border: 1px solid #dce8c7;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.76);
+  animation: home-rise-in 700ms cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.purpose-card:nth-child(2) {
+  animation-delay: 100ms;
+}
+
+.purpose-card:nth-child(3) {
+  animation-delay: 200ms;
+}
+
+.purpose-card:hover {
+  transform: translateY(-5px);
+  border-color: #bfd9b2;
+  box-shadow: 0 16px 34px rgba(58, 97, 70, 0.11);
 }
 
 .purpose-icon {
@@ -386,12 +422,54 @@ const emit = defineEmits(['project-form']);
   border-top: 1px solid rgba(93, 113, 106, 0.16);
   color: #718278;
   font-size: 0.82rem;
+  animation: home-fade-in 800ms ease both;
 }
 
 .home-footer a {
   color: #2b765e;
   font-weight: 700;
   text-decoration: none;
+}
+
+@keyframes home-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes home-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes home-visual-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes orbit-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes bubble-float {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-9px) rotate(4deg); }
 }
 
 @media (max-width: 800px) {
@@ -461,8 +539,21 @@ const emit = defineEmits(['project-form']);
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .home-copy > *,
+  .home-visual,
+  .visual-orbit,
+  .learning-card,
+  .bubble-learn,
+  .bubble-grow,
+  .purpose-heading,
+  .purpose-card,
+  .home-footer {
+    animation: none;
+  }
+
   .home-primary-cta,
-  .home-secondary-cta {
+  .home-secondary-cta,
+  .purpose-card {
     transition: none;
   }
 }
