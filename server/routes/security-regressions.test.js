@@ -689,6 +689,63 @@ test('authenticated student profile combines account, admission, and student det
   }
 });
 
+test('administrator student records return only linked fee records and available attendance', async () => {
+  const layer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/:id/records' && item.route.methods.get
+  );
+  assert.ok(layer, 'Expected GET /:id/records route');
+  const middleware = layer.route.stack.map(item => item.name);
+  assert.ok(middleware.includes('verifyToken'));
+  assert.ok(middleware.includes('requireAdmin'));
+  const handler = layer.route.stack.at(-1).handle;
+  const original = { findById: dbAdapter.findById, find: dbAdapter.find };
+  const student = {
+    id: 'mongo-student-id',
+    enrollmentNumber: 'ITH-TEST-1',
+    registrationNo: 'ITH-TEST-1',
+    email: 'student@example.com',
+    attendance: 91,
+    attendanceRecords: [{ date: '2026-03-10', status: 'Present', subject: 'Web Development' }]
+  };
+  dbAdapter.findById = async collection => collection === 'students' ? student : null;
+  dbAdapter.find = async collection => collection === 'fees'
+    ? [
+      { studentId: 'ITH-TEST-1', receiptNo: 'REC-1', amount: '₹1,000' },
+      { studentId: 'OTHER-STUDENT', receiptNo: 'REC-2', amount: '₹9,000' }
+    ]
+    : [];
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    await handler({ params: { id: 'ITH-TEST-1' } }, response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(response.body.data.feeRecords, [{
+      receiptNo: 'REC-1',
+      course: '',
+      amount: '₹1,000',
+      paymentMode: '',
+      status: '',
+      paymentDate: ''
+    }]);
+    assert.equal(response.body.data.attendance, 91);
+    assert.equal(response.body.data.attendanceRecords.length, 1);
+  } finally {
+    dbAdapter.findById = original.findById;
+    dbAdapter.find = original.find;
+  }
+});
+
 test('student can update their profile by authenticated email and changes persist to linked records', async () => {
   const layer = studentsModule.default.stack.find(item =>
     item.route?.path === '/profile' && item.route.methods.put

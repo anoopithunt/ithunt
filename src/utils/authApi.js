@@ -63,6 +63,10 @@ export function updateStudent(token, studentId, details) {
   });
 }
 
+export function getStudentRecords(token, studentId) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}/records`, { token });
+}
+
 export function setStudentActive(token, studentId, active) {
   return requestJson(`/api/students/${encodeURIComponent(studentId)}/status`, {
     method: 'PATCH',

@@ -15,6 +15,43 @@ const sanitizeRecord = (record) => {
 
 const isAdmin = (user) => ['admin', 'superadmin'].includes(String(user?.role || '').toLowerCase());
 
+const getStudentIdentifiers = (...records) => [
+  ...records.flatMap(record => [
+    record?.id,
+    record?.userId,
+    record?.registrationNo,
+    record?.registrationNumber,
+    record?.enrollmentNumber,
+    record?.email
+  ])
+].filter(Boolean).map(value => String(value).trim());
+
+const getStudentFeeRecords = async (...records) => {
+  const identifiers = getStudentIdentifiers(...records);
+  if (!identifiers.length) return [];
+
+  const normalizedIdentifiers = new Set(identifiers.map(value => value.toLowerCase()));
+  const fees = await dbAdapter.find('fees', { studentId: { $in: identifiers } });
+  return fees
+    .filter(fee => normalizedIdentifiers.has(String(fee.studentId || '').trim().toLowerCase()))
+    .map(fee => ({
+      receiptNo: fee.receiptNo || fee.receiptNumber || '',
+      course: fee.course || fee.courseName || '',
+      amount: fee.amount || fee.amountPaid || '',
+      paymentMode: fee.paymentMode || fee.mode || '',
+      status: fee.status || '',
+      paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
+    }));
+};
+
+const getAttendanceRecords = student => Array.isArray(student?.attendanceRecords)
+  ? student.attendanceRecords.map(record => ({
+    date: record?.date || '',
+    status: record?.status || '',
+    subject: record?.subject || record?.session || ''
+  }))
+  : [];
+
 /**
  * GET /api/students
  */
@@ -43,41 +80,7 @@ router.get('/profile', verifyToken, async (req, res) => {
       dbAdapter.findById('users', email)
     ]);
 
-    const studentIdentifiers = [
-      student?.id,
-      student?.userId,
-      student?.registrationNo,
-      student?.registrationNumber,
-      student?.enrollmentNumber,
-      admission?.id,
-      admission?.userId,
-      admission?.registrationNo,
-      admission?.registrationNumber,
-      admission?.enrollmentNumber,
-      account?.id,
-      account?.userId,
-      account?.registrationNo,
-      account?.enrollmentNumber,
-      req.user?.userId,
-      req.user?.registrationNo,
-      email
-    ].filter(Boolean).map(value => String(value).trim());
-    const normalizedStudentIdentifiers = new Set(
-      studentIdentifiers.map(value => value.toLowerCase())
-    );
-    const feeLedger = studentIdentifiers.length
-      ? await dbAdapter.find('fees', { studentId: { $in: [...studentIdentifiers] } })
-      : [];
-    const feeRecords = feeLedger
-      .filter(fee => normalizedStudentIdentifiers.has(String(fee.studentId || '').trim().toLowerCase()))
-      .map(fee => ({
-        receiptNo: fee.receiptNo || fee.receiptNumber || '',
-        course: fee.course || fee.courseName || '',
-        amount: fee.amount || fee.amountPaid || '',
-        paymentMode: fee.paymentMode || fee.mode || '',
-        status: fee.status || '',
-        paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
-      }));
+    const feeRecords = await getStudentFeeRecords(student, admission, account, req.user);
 
     const profile = {
       id: req.user.id,
@@ -97,13 +100,7 @@ router.get('/profile', verifyToken, async (req, res) => {
       registrationNo: student?.registrationNo || admission?.registrationNo ||
         account?.registrationNo || req.user.registrationNo || '',
       attendance: student?.attendance ?? null,
-      attendanceRecords: Array.isArray(student?.attendanceRecords)
-        ? student.attendanceRecords.map(record => ({
-          date: record?.date || '',
-          status: record?.status || '',
-          subject: record?.subject || record?.session || ''
-        }))
-        : [],
+      attendanceRecords: getAttendanceRecords(student),
       feeRecords,
       verified: req.user.verified !== false,
       status: account?.status || student?.status || admission?.status || req.user.status || ''
@@ -134,6 +131,50 @@ router.get('/:id', verifyToken, async (req, res) => {
     res.json({ success: true, data: safeStudent, student: safeStudent });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+/**
+ * GET /api/students/:id/records
+ */
+router.get('/:id/records', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const targetId = String(req.params.id || '').trim().toLowerCase();
+    const matchesId = record => [
+      record.id,
+      record.userId,
+      record.registrationNo,
+      record.registrationNumber,
+      record.enrollmentNumber,
+      record.email
+    ].some(value => String(value || '').trim().toLowerCase() === targetId);
+
+    let student = await dbAdapter.findById('students', req.params.id);
+    if (!student) student = (await dbAdapter.find('students')).find(matchesId);
+
+    let admission = await dbAdapter.findById('admissions', req.params.id);
+    if (!admission) {
+      admission = (await dbAdapter.find('admissions')).find(record =>
+        matchesId(record) ||
+        (student?.email && record.email?.toLowerCase() === student.email.toLowerCase())
+      );
+    }
+
+    if (!student && !admission) {
+      return res.status(404).json({ success: false, message: 'Student record not found.' });
+    }
+
+    const feeRecords = await getStudentFeeRecords(student, admission);
+    res.json({
+      success: true,
+      data: {
+        feeRecords,
+        attendance: student?.attendance ?? null,
+        attendanceRecords: getAttendanceRecords(student)
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Could not load student records.' });
   }
 });
 

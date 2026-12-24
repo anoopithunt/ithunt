@@ -27,7 +27,7 @@
                 {{ isUpdatingStatus ? 'Updating…' : isStudentActive(selectedStudent) ? 'Deactivate' : 'Activate' }}
               </button>
             </template>
-            <template v-else>
+            <template v-else-if="!studentRecordsError">
               <button class="admin-cancel-button" type="button" :disabled="isSavingStudent" @click="cancelEdit">
                 Cancel
               </button>
@@ -62,6 +62,137 @@
             <input v-else v-model="editForm[field.key]" :type="field.type">
           </label>
         </form>
+
+        <p v-if="studentRecordsError" class="admin-alert" role="alert">
+          {{ studentRecordsError }}
+          <button type="button" @click="loadSelectedStudentRecords">Retry</button>
+        </p>
+
+        <div class="student-records-grid">
+          <section class="admin-panel student-records-panel" aria-labelledby="student-fees-title">
+            <header class="admin-panel-header">
+              <div>
+                <h2 id="student-fees-title">Fee records</h2>
+                <p>Payments recorded for this student.</p>
+              </div>
+              <span class="student-record-count">{{ studentFeeRecords.length }}</span>
+            </header>
+
+            <div v-if="isLoadingStudentRecords" class="admin-loading" role="status">
+              <span class="admin-spinner" aria-hidden="true"></span>
+              Loading student records…
+            </div>
+            <div v-else-if="studentFeeRecords.length" class="student-fee-list">
+              <article v-for="(fee, index) in studentFeeRecords" :key="fee.receiptNo || `${fee.paymentDate}-${index}`">
+                <div class="student-fee-heading">
+                  <div>
+                    <h3>{{ fee.course || selectedStudent.course || 'Course fee' }}</h3>
+                    <p>{{ fee.receiptNo ? `Receipt ${fee.receiptNo}` : 'Receipt number unavailable' }}</p>
+                  </div>
+                  <span class="student-fee-status">{{ fee.status || 'Status unavailable' }}</span>
+                </div>
+                <dl class="student-fee-details">
+                  <div><dt>Amount</dt><dd>{{ fee.amount || 'Not listed' }}</dd></div>
+                  <div><dt>Payment date</dt><dd>{{ formatDate(fee.paymentDate) }}</dd></div>
+                  <div><dt>Method</dt><dd>{{ fee.paymentMode || 'Not listed' }}</dd></div>
+                </dl>
+                <button class="generate-receipt-button" type="button" @click="generateFeeReceipt(fee)">
+                  Generate receipt
+                </button>
+              </article>
+            </div>
+            <div v-else-if="!studentRecordsError && !isLoadingStudentRecords" class="admin-empty student-record-empty">
+              <h3>No fee records</h3>
+              <p>Fee payments for this student will appear here when recorded.</p>
+            </div>
+          </section>
+
+          <section class="admin-panel student-records-panel" aria-labelledby="student-attendance-title">
+            <header class="admin-panel-header">
+              <div>
+                <h2 id="student-attendance-title">Attendance record</h2>
+                <p>Attendance currently stored on the student profile.</p>
+              </div>
+            </header>
+
+            <div v-if="isLoadingStudentRecords" class="admin-loading" role="status">
+              <span class="admin-spinner" aria-hidden="true"></span>
+              Loading attendance…
+            </div>
+            <template v-else>
+              <div v-if="studentAttendancePercent !== null" class="student-attendance-summary">
+                <div
+                  class="student-attendance-meter"
+                  role="meter"
+                  aria-label="Recorded student attendance"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  :aria-valuenow="studentAttendancePercent"
+                >
+                  <span :style="{ width: `${studentAttendancePercent}%` }"></span>
+                </div>
+                <strong>{{ studentAttendancePercent }}%</strong>
+              </div>
+              <p v-else class="student-record-note">No attendance percentage is recorded for this student.</p>
+
+              <div v-if="studentAttendanceRecords.length" class="student-attendance-list">
+                <article v-for="(record, index) in studentAttendanceRecords" :key="record.id || `${record.date}-${index}`">
+                  <div>
+                    <strong>{{ record.subject || 'Class session' }}</strong>
+                    <span>{{ formatDate(record.date) }}</span>
+                  </div>
+                  <span class="student-attendance-status">{{ record.status || 'Recorded' }}</span>
+                </article>
+              </div>
+              <p v-else class="student-record-note">
+                Detailed attendance history is not available for this student yet.
+              </p>
+            </template>
+          </section>
+        </div>
+
+        <section v-if="selectedFee" class="fee-receipt-preview" aria-labelledby="fee-receipt-title">
+          <header class="fee-receipt-toolbar">
+            <h2>Receipt preview</h2>
+            <div>
+              <button class="admin-cancel-button" type="button" @click="selectedFee = null">Close preview</button>
+              <button class="admin-approve-button" type="button" @click="printFeeReceipt">
+                Print / Save as PDF
+              </button>
+            </div>
+          </header>
+          <article class="fee-receipt-print">
+            <header class="fee-receipt-header">
+              <div>
+                <strong>IT HUNT</strong>
+                <p>Software Solutions &amp; IT Career Development</p>
+              </div>
+              <div class="fee-receipt-title">
+                <h2 id="fee-receipt-title">FEE PAYMENT RECEIPT</h2>
+                <span>{{ selectedFee.status || 'Status unavailable' }}</span>
+              </div>
+            </header>
+            <div class="fee-receipt-number">
+              <span>Receipt number</span>
+              <strong>{{ selectedFee.receiptNo || 'Not recorded' }}</strong>
+            </div>
+            <dl class="fee-receipt-details">
+              <div><dt>Student name</dt><dd>{{ studentName(selectedStudent) }}</dd></div>
+              <div><dt>Registration ID</dt><dd>{{ studentIdentifier(selectedStudent) || '—' }}</dd></div>
+              <div><dt>Email</dt><dd>{{ selectedStudent.email || '—' }}</dd></div>
+              <div><dt>Course</dt><dd>{{ selectedFee.course || selectedStudent.course || '—' }}</dd></div>
+              <div><dt>Payment date</dt><dd>{{ formatDate(selectedFee.paymentDate) }}</dd></div>
+              <div><dt>Payment method</dt><dd>{{ selectedFee.paymentMode || '—' }}</dd></div>
+            </dl>
+            <div class="fee-receipt-amount">
+              <span>Amount recorded</span>
+              <strong>{{ selectedFee.amount || 'Not listed' }}</strong>
+            </div>
+            <footer>
+              Generated from the IT HUNT fee ledger on {{ formatDate(receiptGeneratedAt) }}.
+            </footer>
+          </article>
+        </section>
       </section>
     </template>
     <template v-else>
@@ -275,6 +406,7 @@ import {
   approveAdmission,
   getAdmissions,
   getStudents,
+  getStudentRecords,
   setStudentActive,
   updateStudent
 } from '../../utils/authApi.js';
@@ -301,6 +433,13 @@ const isSavingStudent = ref(false);
 const isUpdatingStatus = ref(false);
 const studentActionError = ref('');
 const studentActionSuccess = ref('');
+const isLoadingStudentRecords = ref(false);
+const studentRecordsError = ref('');
+const studentFeeRecords = ref([]);
+const studentAttendance = ref(null);
+const studentAttendanceRecords = ref([]);
+const selectedFee = ref(null);
+const receiptGeneratedAt = ref('');
 const confirmingId = ref('');
 const approvingId = ref('');
 const errorMessage = ref('');
@@ -401,6 +540,13 @@ const isStudentActive = student => ['active', 'confirmed', 'approved', 'enrolled
 const canChangeStudentStatus = student => [
   'active', 'confirmed', 'approved', 'enrolled', 'inactive', 'deactivated'
 ].includes(studentStatus(student));
+const studentAttendancePercent = computed(() => {
+  const value = Number(studentAttendance.value);
+  return studentAttendance.value !== null && studentAttendance.value !== '' &&
+    Number.isFinite(value) && value >= 0 && value <= 100
+    ? value
+    : null;
+});
 
 const initials = name => name
   .split(/\s+/)
@@ -411,7 +557,11 @@ const initials = name => name
 
 const formatDate = value => {
   if (!value) return '—';
-  const date = new Date(value);
+  const dateText = String(value);
+  const dayFirstDate = dateText.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const date = dayFirstDate
+    ? new Date(Number(dayFirstDate[3]), Number(dayFirstDate[2]) - 1, Number(dayFirstDate[1]))
+    : new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
 };
 
@@ -456,18 +606,69 @@ const loadStudents = async () => {
   }
 };
 
-const openStudentDetails = student => {
+const loadStudentRecords = async student => {
+  const id = studentIdentifier(student);
+  if (!id) {
+    studentRecordsError.value = 'This student has no registration ID, so records cannot be loaded.';
+    return;
+  }
+
+  isLoadingStudentRecords.value = true;
+  studentRecordsError.value = '';
+  try {
+    const response = await getStudentRecords(props.session.token, id);
+    const records = response.data || {};
+    studentFeeRecords.value = Array.isArray(records.feeRecords) ? records.feeRecords : [];
+    studentAttendance.value = records.attendance ?? student.attendance ?? null;
+    studentAttendanceRecords.value = Array.isArray(records.attendanceRecords)
+      ? records.attendanceRecords
+      : [];
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    studentRecordsError.value = error.message || 'Could not load student fee and attendance records.';
+  } finally {
+    isLoadingStudentRecords.value = false;
+  }
+};
+
+const loadSelectedStudentRecords = () => {
+  if (selectedStudent.value) loadStudentRecords(selectedStudent.value);
+};
+
+const openStudentDetails = async student => {
   selectedStudent.value = { ...student };
   isEditing.value = false;
   studentActionError.value = '';
   studentActionSuccess.value = '';
+  selectedFee.value = null;
+  studentFeeRecords.value = [];
+  studentAttendance.value = student.attendance ?? null;
+  studentAttendanceRecords.value = [];
+  await loadStudentRecords(student);
 };
 
 const backToStudentList = () => {
   selectedStudent.value = null;
   isEditing.value = false;
+  selectedFee.value = null;
   studentActionError.value = '';
   studentActionSuccess.value = '';
+};
+
+const generateFeeReceipt = fee => {
+  selectedFee.value = { ...fee };
+  receiptGeneratedAt.value = new Date().toISOString();
+};
+
+const printFeeReceipt = () => {
+  if (!selectedFee.value) return;
+  const clearPrintMode = () => document.body.classList.remove('printing-fee-receipt');
+  document.body.classList.add('printing-fee-receipt');
+  window.addEventListener('afterprint', clearPrintMode, { once: true });
+  window.print();
 };
 
 const beginEdit = () => {
@@ -1218,6 +1419,331 @@ onMounted(() => {
   box-shadow: 0 0 0 3px rgba(54, 183, 143, 0.13);
 }
 
+.student-records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.student-records-panel {
+  min-width: 0;
+  margin: 0;
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+}
+
+.student-record-count {
+  min-width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #2b765e;
+  background: #eaf4de;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.student-fee-list {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.student-fee-list article {
+  padding: 0.85rem;
+  border: 1px solid #e8eee0;
+  border-radius: 13px;
+  background: #fcfdf9;
+}
+
+.student-fee-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.student-fee-heading h3 {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.9rem;
+}
+
+.student-fee-heading p {
+  margin: 0.25rem 0 0;
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.student-fee-status,
+.student-attendance-status {
+  max-width: 52%;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  color: #246548;
+  background: #eaf6e7;
+  font-size: 0.68rem;
+  font-weight: 750;
+  text-align: center;
+}
+
+.student-fee-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin: 0.8rem 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid #edf1e4;
+}
+
+.student-fee-details > div {
+  min-width: 0;
+}
+
+.student-fee-details dt {
+  margin-bottom: 0.2rem;
+  color: #829087;
+  font-size: 0.68rem;
+}
+
+.student-fee-details dd {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.76rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.generate-receipt-button {
+  min-height: 36px;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #b9d8bd;
+  border-radius: 999px;
+  color: #2b765e;
+  background: #fff;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.generate-receipt-button:hover {
+  border-color: #2b9b78;
+  color: #fff;
+  background: #2b9b78;
+}
+
+.student-record-empty {
+  min-height: 145px;
+}
+
+.student-attendance-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem;
+  border: 1px solid #e8eee0;
+  border-radius: 13px;
+  background: #fcfdf9;
+}
+
+.student-attendance-meter {
+  height: 11px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7eedf;
+}
+
+.student-attendance-meter > span {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f0d95c, #36b78f);
+}
+
+.student-attendance-summary > strong {
+  color: #2b765e;
+  font-size: 1.15rem;
+}
+
+.student-attendance-list {
+  display: grid;
+  gap: 0.2rem;
+  margin-top: 0.75rem;
+}
+
+.student-attendance-list article {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 0.2rem;
+  border-top: 1px solid #edf1e4;
+}
+
+.student-attendance-list article > div {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.student-attendance-list strong {
+  color: #36534a;
+  font-size: 0.8rem;
+}
+
+.student-attendance-list article > div > span {
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.student-record-note {
+  margin: 0.75rem 0 0;
+  color: #718278;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.fee-receipt-preview {
+  margin-top: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #dce8c7;
+  border-radius: 18px;
+  background: #f9fbf4;
+}
+
+.fee-receipt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.fee-receipt-toolbar h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.1rem;
+}
+
+.fee-receipt-toolbar > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fee-receipt-print {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 2.25rem);
+  border: 1px solid #d9e3d0;
+  border-radius: 12px;
+  color: #243b33;
+  background: #fff;
+  box-shadow: 0 10px 28px rgba(42, 66, 49, 0.08);
+}
+
+.fee-receipt-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 2px solid #2b9b78;
+}
+
+.fee-receipt-header > div:first-child > strong {
+  color: #1f3b34;
+  font-size: 1.35rem;
+  letter-spacing: 0.08em;
+}
+
+.fee-receipt-header p {
+  margin: 0.3rem 0 0;
+  color: #718278;
+  font-size: 0.76rem;
+}
+
+.fee-receipt-title {
+  text-align: right;
+}
+
+.fee-receipt-title h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1rem;
+}
+
+.fee-receipt-title span {
+  display: inline-block;
+  margin-top: 0.45rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  color: #246548;
+  background: #eaf6e7;
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
+.fee-receipt-number {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #e8eee0;
+  font-size: 0.82rem;
+}
+
+.fee-receipt-number span {
+  color: #718278;
+}
+
+.fee-receipt-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 1.2rem 0;
+}
+
+.fee-receipt-details dt {
+  margin-bottom: 0.25rem;
+  color: #829087;
+  font-size: 0.72rem;
+}
+
+.fee-receipt-details dd {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.86rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.fee-receipt-amount {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 10px;
+  color: #1f3b34;
+  background: #edf6e7;
+}
+
+.fee-receipt-amount strong {
+  font-size: 1.1rem;
+}
+
+.fee-receipt-print footer {
+  margin-top: 2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #e8eee0;
+  color: #718278;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1253,6 +1779,10 @@ onMounted(() => {
 
   .student-record {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-records-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .student-record-heading {
@@ -1311,6 +1841,31 @@ onMounted(() => {
 
   .student-record-detail strong {
     font-size: 0.76rem;
+  }
+
+  .student-fee-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fee-receipt-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .fee-receipt-toolbar > div {
+    flex-direction: column;
+  }
+
+  .fee-receipt-toolbar button {
+    width: 100%;
+  }
+
+  .fee-receipt-header {
+    flex-direction: column;
+  }
+
+  .fee-receipt-title {
+    text-align: left;
   }
 
   .student-detail-grid {

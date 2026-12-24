@@ -52,3 +52,25 @@ body {
   background: #36b78f;
   box-shadow: 0 0 0 5px rgba(54, 183, 143, 0.13);
 }
+
+@media print {
+  body.printing-fee-receipt * {
+    visibility: hidden !important;
+  }
+
+  body.printing-fee-receipt .fee-receipt-print,
+  body.printing-fee-receipt .fee-receipt-print * {
+    visibility: visible !important;
+  }
+
+  body.printing-fee-receipt .fee-receipt-print {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}
