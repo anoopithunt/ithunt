@@ -251,14 +251,15 @@ body {
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.3rem;
   color: #1f3b34;
   text-decoration: none;
 }
 
 .home-brand img {
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   object-fit: contain;
 }
 
@@ -309,6 +310,13 @@ body {
   text-decoration: none;
   cursor: pointer;
   transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.home-header-cta,
+.home-signin-cta {
+  flex-shrink: 0;
+  font-size: 0.9rem;
+  white-space: nowrap;
 }
 
 .home-header-cta {
@@ -680,12 +688,13 @@ body {
   }
 
   .home-brand {
-    gap: 0.45rem;
+    gap: 0.2rem;
   }
 
   .home-brand img {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
+    flex-basis: 48px;
   }
 
   .home-brand small {
