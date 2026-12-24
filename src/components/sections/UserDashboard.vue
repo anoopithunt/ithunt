@@ -56,6 +56,21 @@
             <span class="record-count">{{ feeRecords.length }}</span>
           </header>
 
+          <div class="fee-summary-grid" aria-label="Course fee summary">
+            <article>
+              <span>Total course fee</span>
+              <strong>{{ feeSummary.totalFee === null ? 'Not set' : formatMoney(feeSummary.totalFee) }}</strong>
+            </article>
+            <article>
+              <span>Paid to date</span>
+              <strong>{{ formatMoney(feeSummary.paidAmount) }}</strong>
+            </article>
+            <article>
+              <span>Balance due</span>
+              <strong>{{ feeSummary.balanceDue === null ? 'Not set' : formatMoney(feeSummary.balanceDue) }}</strong>
+            </article>
+          </div>
+
           <div v-if="feeRecords.length" class="fee-record-list">
             <article
               v-for="(fee, index) in feeRecords"
@@ -282,6 +297,7 @@ const profile = reactive({
 });
 
 const feeRecords = ref([]);
+const feeSummary = ref({ totalFee: null, paidAmount: 0, balanceDue: null });
 const attendanceRecords = ref([]);
 const attendancePercent = computed(() => {
   const value = Number(profile.attendance);
@@ -317,9 +333,22 @@ const syncProfile = (record) => {
     verified: record.verified ?? profile.verified
   });
   if (Array.isArray(record.feeRecords)) feeRecords.value = record.feeRecords;
+  if (record.feeSummary) {
+    feeSummary.value = {
+      totalFee: record.feeSummary.totalFee ?? null,
+      paidAmount: Number(record.feeSummary.paidAmount) || 0,
+      balanceDue: record.feeSummary.balanceDue ?? null
+    };
+  }
   if (Array.isArray(record.attendanceRecords)) attendanceRecords.value = record.attendanceRecords;
   savedProfile = { ...profile };
 };
+
+const formatMoney = amount => new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2
+}).format(Number(amount) || 0);
 
 const loadProfile = async () => {
   isLoading.value = true;
@@ -585,6 +614,35 @@ onMounted(loadProfile);
   background: #eaf4de;
   font-size: 0.8rem;
   font-weight: 800;
+}
+
+.fee-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.fee-summary-grid article {
+  min-width: 0;
+  padding: 0.8rem;
+  border: 1px solid #e8eee0;
+  border-radius: 12px;
+  background: #fcfdf9;
+}
+
+.fee-summary-grid span {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: #718278;
+  font-size: 0.72rem;
+}
+
+.fee-summary-grid strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #25473e;
+  font-size: 0.95rem;
 }
 
 .fee-record-list,
@@ -920,6 +978,10 @@ onMounted(loadProfile);
   }
 
   .dashboard-record-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fee-summary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

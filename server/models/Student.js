@@ -21,6 +21,7 @@ const StudentSchema = new mongoose.Schema({
   guardianPhone: { type: String, default: '—' },
   bio: { type: String, default: '' },
   attendance: { type: Number, default: 94 },
+  totalFee: { type: Number, default: null, min: 0 },
   cgpa: { type: String, default: '8.8 / 10' },
   marks: { type: Array, default: [] },
   password: { type: String },

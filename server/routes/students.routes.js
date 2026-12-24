@@ -78,6 +78,38 @@ const toStudentFeeRecord = fee => ({
   paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
 });
 
+const parseCurrencyAmount = value => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  const match = String(value || '').replace(/,/g, '').match(/-?\d+(?:\.\d+)?/);
+  if (!match) return null;
+  const amount = Number(match[0]);
+  return Number.isFinite(amount) ? amount : null;
+};
+
+const isPaidFeeStatus = status => ['paid', 'verified & paid'].includes(
+  String(status || '').trim().toLowerCase()
+);
+
+const getStudentFeeSummary = (student, admission, feeRecords) => {
+  const rawTotalFee = student?.totalFee ?? admission?.totalFee;
+  const parsedTotalFee = rawTotalFee === undefined || rawTotalFee === null || rawTotalFee === ''
+    ? null
+    : parseCurrencyAmount(rawTotalFee);
+  let paidAmount = feeRecords
+    .filter(fee => isPaidFeeStatus(fee.status))
+    .reduce((sum, fee) => sum + (parseCurrencyAmount(fee.amount) || 0), 0);
+
+  if (!feeRecords.length && isPaidFeeStatus(admission?.feeStatus)) {
+    paidAmount = parseCurrencyAmount(admission.amountPaid) || 0;
+  }
+
+  return {
+    totalFee: parsedTotalFee,
+    paidAmount,
+    balanceDue: parsedTotalFee === null ? null : Math.max(parsedTotalFee - paidAmount, 0)
+  };
+};
+
 const getAttendanceRecords = student => Array.isArray(student?.attendanceRecords)
   ? student.attendanceRecords.map(record => ({
     date: record?.date || '',
@@ -121,6 +153,7 @@ router.get('/profile', verifyToken, async (req, res) => {
     ]);
 
     const feeRecords = await getStudentFeeRecords(student, admission, account, req.user);
+    const feeSummary = getStudentFeeSummary(student, admission, feeRecords);
 
     const profile = {
       id: req.user.id,
@@ -142,6 +175,7 @@ router.get('/profile', verifyToken, async (req, res) => {
       attendance: student?.attendance ?? null,
       attendanceRecords: getAttendanceRecords(student),
       feeRecords,
+      feeSummary,
       verified: req.user.verified !== false,
       status: account?.status || student?.status || admission?.status || req.user.status || ''
     };
@@ -190,6 +224,7 @@ router.get('/:id/records', verifyToken, requireAdmin, async (req, res) => {
       success: true,
       data: {
         feeRecords,
+        feeSummary: getStudentFeeSummary(student, admission, feeRecords),
         attendance: student?.attendance ?? null,
         attendanceRecords: getAttendanceRecords(student)
       }
@@ -242,13 +277,50 @@ router.post('/:id/fees', verifyToken, requireAdmin, async (req, res) => {
       date: req.body.paymentDate.split('-').reverse().join('/')
     });
 
+    const feeRecords = await getStudentFeeRecords(student, admission);
     res.status(201).json({
       success: true,
       message: 'Fee record added.',
-      data: toStudentFeeRecord(fee)
+      data: {
+        feeRecord: toStudentFeeRecord(fee),
+        feeSummary: getStudentFeeSummary(student, admission, feeRecords)
+      }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message || 'Could not add fee record.' });
+  }
+});
+
+/**
+ * PATCH /api/students/:id/fee-total
+ */
+router.patch('/:id/fee-total', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const totalFee = Number(req.body?.totalFee);
+    if (!Number.isFinite(totalFee) || totalFee <= 0 || totalFee > 1000000000) {
+      return res.status(400).json({ success: false, message: 'Enter a total course fee greater than zero.' });
+    }
+
+    const { student, admission } = await findStudentAndAdmission(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student profile not found.' });
+    }
+
+    const updatedStudent = await dbAdapter.update('students', student.id, { totalFee });
+    if (admission) {
+      await dbAdapter.update('admissions', admission.id, { totalFee });
+    }
+    const feeRecords = await getStudentFeeRecords(updatedStudent, admission);
+
+    res.json({
+      success: true,
+      message: 'Total course fee updated.',
+      data: {
+        feeSummary: getStudentFeeSummary(updatedStudent, { ...admission, totalFee }, feeRecords)
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Could not update total course fee.' });
   }
 });
 

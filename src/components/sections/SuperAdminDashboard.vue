@@ -77,11 +77,46 @@
               </div>
               <div class="student-record-header-actions">
                 <span class="student-record-count">{{ studentFeeRecords.length }}</span>
+                <button class="add-student-record-button" type="button" @click="toggleTotalFeeForm">
+                  {{ showTotalFeeForm ? 'Cancel total fee' : 'Set total fee' }}
+                </button>
                 <button class="add-student-record-button" type="button" @click="toggleFeeForm">
                   <span aria-hidden="true">＋</span> Add fee
                 </button>
               </div>
             </header>
+
+            <div class="student-fee-summary" aria-label="Course fee summary">
+              <article>
+                <span>Total course fee</span>
+                <strong>{{ studentFeeSummary.totalFee === null ? 'Not set' : formatMoney(studentFeeSummary.totalFee) }}</strong>
+              </article>
+              <article>
+                <span>Paid to date</span>
+                <strong>{{ formatMoney(studentFeeSummary.paidAmount) }}</strong>
+              </article>
+              <article>
+                <span>Balance due</span>
+                <strong>{{ studentFeeSummary.balanceDue === null ? 'Not set' : formatMoney(studentFeeSummary.balanceDue) }}</strong>
+              </article>
+            </div>
+
+            <form v-if="showTotalFeeForm" class="student-record-form total-fee-form" @submit.prevent="saveStudentTotalFee">
+              <h3>Set total course fee</h3>
+              <label>
+                <span>Total fee (₹)</span>
+                <input v-model="totalFeeForm" type="number" min="0.01" max="1000000000" step="0.01" required>
+              </label>
+              <p v-if="totalFeeFormError" class="student-record-form-error" role="alert">{{ totalFeeFormError }}</p>
+              <div class="student-record-form-actions">
+                <button class="admin-cancel-button" type="button" :disabled="isSavingTotalFee" @click="showTotalFeeForm = false">
+                  Cancel
+                </button>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingTotalFee">
+                  {{ isSavingTotalFee ? 'Saving…' : 'Save total fee' }}
+                </button>
+              </div>
+            </form>
 
             <form v-if="showFeeForm" class="student-record-form" @submit.prevent="saveNewFeeRecord">
               <h3>Add fee record</h3>
@@ -497,6 +532,7 @@ import {
   getStudents,
   getStudentRecords,
   setStudentActive,
+  updateStudentTotalFee,
   updateStudent
 } from '../../utils/authApi.js';
 
@@ -532,6 +568,7 @@ const studentActionSuccess = ref('');
 const isLoadingStudentRecords = ref(false);
 const studentRecordsError = ref('');
 const studentFeeRecords = ref([]);
+const studentFeeSummary = ref({ totalFee: null, paidAmount: 0, balanceDue: null });
 const studentAttendance = ref(null);
 const studentAttendanceRecords = ref([]);
 const showFeeForm = ref(false);
@@ -543,6 +580,10 @@ const feeForm = reactive({
   paymentMode: 'UPI',
   status: 'Verified & Paid'
 });
+const showTotalFeeForm = ref(false);
+const isSavingTotalFee = ref(false);
+const totalFeeFormError = ref('');
+const totalFeeForm = ref('');
 const showAttendanceForm = ref(false);
 const isSavingAttendance = ref(false);
 const attendanceFormError = ref('');
@@ -732,6 +773,11 @@ const loadStudentRecords = async student => {
     const response = await getStudentRecords(props.session.token, id);
     const records = response.data || {};
     studentFeeRecords.value = Array.isArray(records.feeRecords) ? records.feeRecords : [];
+    studentFeeSummary.value = {
+      totalFee: records.feeSummary?.totalFee ?? null,
+      paidAmount: Number(records.feeSummary?.paidAmount) || 0,
+      balanceDue: records.feeSummary?.balanceDue ?? null
+    };
     studentAttendance.value = records.attendance ?? student.attendance ?? null;
     studentAttendanceRecords.value = Array.isArray(records.attendanceRecords)
       ? records.attendanceRecords
@@ -758,6 +804,7 @@ const openStudentDetails = async student => {
   studentActionSuccess.value = '';
   selectedFee.value = null;
   studentFeeRecords.value = [];
+  studentFeeSummary.value = { totalFee: null, paidAmount: 0, balanceDue: null };
   studentAttendance.value = student.attendance ?? null;
   studentAttendanceRecords.value = [];
   await loadStudentRecords(student);
@@ -789,6 +836,52 @@ const toggleFeeForm = () => {
   feeFormError.value = '';
 };
 
+const toggleTotalFeeForm = () => {
+  showTotalFeeForm.value = !showTotalFeeForm.value;
+  totalFeeFormError.value = '';
+  if (showTotalFeeForm.value) {
+    totalFeeForm.value = studentFeeSummary.value.totalFee ?? '';
+  }
+};
+
+const formatMoney = amount => new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2
+}).format(Number(amount) || 0);
+
+const saveStudentTotalFee = async () => {
+  const id = studentIdentifier(selectedStudent.value);
+  if (!id) {
+    totalFeeFormError.value = 'This student has no registration ID, so a total fee cannot be saved.';
+    return;
+  }
+
+  isSavingTotalFee.value = true;
+  totalFeeFormError.value = '';
+  try {
+    const response = await updateStudentTotalFee(props.session.token, id, Number(totalFeeForm.value));
+    const summary = response.data?.feeSummary;
+    if (summary) {
+      studentFeeSummary.value = {
+        totalFee: summary.totalFee ?? null,
+        paidAmount: Number(summary.paidAmount) || 0,
+        balanceDue: summary.balanceDue ?? null
+      };
+    }
+    showTotalFeeForm.value = false;
+    studentActionSuccess.value = 'Total course fee updated.';
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    totalFeeFormError.value = error.message || 'Could not update the total course fee.';
+  } finally {
+    isSavingTotalFee.value = false;
+  }
+};
+
 const saveNewFeeRecord = async () => {
   const id = studentIdentifier(selectedStudent.value);
   if (!id) {
@@ -800,13 +893,20 @@ const saveNewFeeRecord = async () => {
   feeFormError.value = '';
   try {
     const response = await addStudentFeeRecord(props.session.token, id, { ...feeForm });
-    studentFeeRecords.value = [response.data, ...studentFeeRecords.value];
+    studentFeeRecords.value = [response.data.feeRecord, ...studentFeeRecords.value];
+    if (response.data.feeSummary) {
+      studentFeeSummary.value = {
+        totalFee: response.data.feeSummary.totalFee ?? null,
+        paidAmount: Number(response.data.feeSummary.paidAmount) || 0,
+        balanceDue: response.data.feeSummary.balanceDue ?? null
+      };
+    }
     showFeeForm.value = false;
     feeForm.amount = '';
     feeForm.paymentDate = todayDate();
     feeForm.paymentMode = 'UPI';
     feeForm.status = 'Verified & Paid';
-    studentActionSuccess.value = `Fee record added. Receipt ${response.data.receiptNo} is ready.`;
+    studentActionSuccess.value = `Fee record added. Receipt ${response.data.feeRecord.receiptNo} is ready.`;
   } catch (error) {
     if (error.status === 401) {
       emit('session-expired');
@@ -1631,6 +1731,35 @@ onMounted(() => {
   font-weight: 800;
 }
 
+.student-fee-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.student-fee-summary article {
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #e8eee0;
+  border-radius: 11px;
+  background: #fcfdf9;
+}
+
+.student-fee-summary span {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: #829087;
+  font-size: 0.7rem;
+}
+
+.student-fee-summary strong {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #2e4b40;
+  font-size: 0.9rem;
+}
+
 .student-record-header-actions {
   display: flex;
   align-items: center;
@@ -2246,6 +2375,10 @@ onMounted(() => {
 
   .student-fee-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-fee-summary {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .student-record-header-actions {

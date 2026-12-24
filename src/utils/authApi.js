@@ -75,6 +75,14 @@ export function addStudentFeeRecord(token, studentId, details) {
   });
 }
 
+export function updateStudentTotalFee(token, studentId, totalFee) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}/fee-total`, {
+    method: 'PATCH',
+    token,
+    data: { totalFee }
+  });
+}
+
 export function addStudentAttendanceRecord(token, studentId, details) {
   return requestJson(`/api/students/${encodeURIComponent(studentId)}/attendance`, {
     method: 'POST',

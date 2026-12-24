@@ -19,6 +19,7 @@ const AdmissionSchema = new mongoose.Schema({
   status: { type: String, default: 'Confirmed' },
   feeStatus: { type: String, default: 'Verified & Paid' },
   amountPaid: { type: String, default: '₹5,000' },
+  totalFee: { type: Number, default: null, min: 0 },
   utrNo: { type: String, default: '' },
   paymentMode: { type: String, default: 'Online UPI' },
   date: { type: String },

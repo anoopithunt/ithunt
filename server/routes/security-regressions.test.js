@@ -637,6 +637,7 @@ test('authenticated student profile combines account, admission, and student det
       email: 'student@example.com',
       name: 'Student',
       phone: '123',
+      totalFee: 12000,
       attendance: 87,
       attendanceRecords: [{ date: '2026-03-10', status: 'Present', subject: 'Web Development' }]
     },
@@ -682,6 +683,11 @@ test('authenticated student profile combines account, admission, and student det
       status: 'Paid',
       paymentDate: ''
     }]);
+    assert.deepEqual(response.body.data.feeSummary, {
+      totalFee: 12000,
+      paidAmount: 1000,
+      balanceDue: 11000
+    });
     assert.equal('password' in response.body.data, false);
   } finally {
     dbAdapter.findById = original.findById;
@@ -704,14 +710,16 @@ test('administrator student records return only linked fee records and available
     enrollmentNumber: 'ITH-TEST-1',
     registrationNo: 'ITH-TEST-1',
     email: 'student@example.com',
+    totalFee: 5000,
     attendance: 91,
     attendanceRecords: [{ date: '2026-03-10', status: 'Present', subject: 'Web Development' }]
   };
   dbAdapter.findById = async collection => collection === 'students' ? student : null;
   dbAdapter.find = async collection => collection === 'fees'
     ? [
-      { studentId: 'ITH-TEST-1', receiptNo: 'REC-1', amount: '₹1,000' },
-      { studentId: 'OTHER-STUDENT', receiptNo: 'REC-2', amount: '₹9,000' }
+      { studentId: 'ITH-TEST-1', receiptNo: 'REC-1', amount: '₹1,000', status: 'Verified & Paid' },
+      { studentId: 'ITH-TEST-1', receiptNo: 'REC-2', amount: '₹2,000', status: 'Pending Verification' },
+      { studentId: 'OTHER-STUDENT', receiptNo: 'REC-3', amount: '₹9,000', status: 'Paid' }
     ]
     : [];
   const response = {
@@ -735,10 +743,22 @@ test('administrator student records return only linked fee records and available
       course: '',
       amount: '₹1,000',
       paymentMode: '',
-      status: '',
+      status: 'Verified & Paid',
+      paymentDate: ''
+    }, {
+      receiptNo: 'REC-2',
+      course: '',
+      amount: '₹2,000',
+      paymentMode: '',
+      status: 'Pending Verification',
       paymentDate: ''
     }]);
     assert.equal(response.body.data.attendance, 91);
+    assert.deepEqual(response.body.data.feeSummary, {
+      totalFee: 5000,
+      paidAmount: 1000,
+      balanceDue: 4000
+    });
     assert.equal(response.body.data.attendanceRecords.length, 1);
   } finally {
     dbAdapter.findById = original.findById;
@@ -793,7 +813,9 @@ test('student fee and attendance record creation requires administrator authoriz
   });
 
   dbAdapter.findById = async collection => collection === 'students' ? student : admission;
-  dbAdapter.find = async () => [];
+  dbAdapter.find = async collection => collection === 'fees'
+    ? createdFees.map(({ fields }) => fields)
+    : [];
   dbAdapter.create = async (collection, fields) => {
     createdFees.push({ collection, fields });
     return fields;
@@ -818,8 +840,13 @@ test('student fee and attendance record creation requires administrator authoriz
     assert.equal(feeResponse.statusCode, 201);
     assert.equal(createdFees[0].collection, 'fees');
     assert.equal(createdFees[0].fields.studentId, 'ITH-TEST-1');
-    assert.match(feeResponse.body.data.receiptNo, /^REC-/);
-    assert.equal(feeResponse.body.data.amount, '₹1,250');
+    assert.match(feeResponse.body.data.feeRecord.receiptNo, /^REC-/);
+    assert.equal(feeResponse.body.data.feeRecord.amount, '₹1,250');
+    assert.deepEqual(feeResponse.body.data.feeSummary, {
+      totalFee: null,
+      paidAmount: 1250,
+      balanceDue: null
+    });
 
     const attendanceResponse = makeResponse();
     await attendanceLayer.route.stack.at(-1).handle({
@@ -831,6 +858,70 @@ test('student fee and attendance record creation requires administrator authoriz
     assert.equal(studentUpdates[0].collection, 'students');
     assert.equal(studentUpdates[0].fields.attendanceRecords[0].status, 'Present');
     assert.equal(attendanceResponse.body.data.attendanceRecords[0].subject, 'Web Development');
+  } finally {
+    Object.assign(dbAdapter, original);
+  }
+});
+
+test('administrator can set a student course total and balance uses paid records only', async () => {
+  const layer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/:id/fee-total' && item.route.methods.patch
+  );
+  assert.ok(layer);
+  const middleware = layer.route.stack.map(item => item.name);
+  assert.ok(middleware.includes('verifyToken'));
+  assert.ok(middleware.includes('requireAdmin'));
+
+  const original = {
+    findById: dbAdapter.findById,
+    find: dbAdapter.find,
+    update: dbAdapter.update
+  };
+  const student = {
+    id: 'student-id',
+    enrollmentNumber: 'ITH-TEST-1',
+    registrationNo: 'ITH-TEST-1',
+    email: 'student@example.com'
+  };
+  const admission = { id: 'admission-id', registrationNo: 'ITH-TEST-1', email: 'student@example.com' };
+  const updates = [];
+  dbAdapter.findById = async collection => collection === 'students' ? student : admission;
+  dbAdapter.find = async collection => collection === 'fees'
+    ? [
+      { studentId: 'ITH-TEST-1', amount: '₹4,000', status: 'Verified & Paid' },
+      { studentId: 'ITH-TEST-1', amount: '₹2,000', status: 'Pending Verification' }
+    ]
+    : [];
+  dbAdapter.update = async (collection, id, fields) => {
+    updates.push({ collection, id, fields });
+    return { ...(collection === 'students' ? student : admission), ...fields, id };
+  };
+
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    await layer.route.stack.at(-1).handle({
+      params: { id: 'ITH-TEST-1' },
+      body: { totalFee: 12000 }
+    }, response);
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(updates.map(update => update.collection), ['students', 'admissions']);
+    assert.deepEqual(response.body.data.feeSummary, {
+      totalFee: 12000,
+      paidAmount: 4000,
+      balanceDue: 8000
+    });
   } finally {
     Object.assign(dbAdapter, original);
   }
