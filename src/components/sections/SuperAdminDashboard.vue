@@ -129,12 +129,68 @@
         </article>
       </div>
     </section>
+
+    <section class="admin-panel student-directory" aria-labelledby="student-list-title">
+      <header class="admin-panel-header">
+        <div>
+          <h2 id="student-list-title">Student list</h2>
+          <p>All student records, including their enrollment and approval status.</p>
+        </div>
+        <label class="admin-search">
+          <span class="sr-only">Search students</span>
+          <input v-model.trim="studentQuery" type="search" placeholder="Search name, email or ID">
+        </label>
+      </header>
+
+      <p v-if="studentsError" class="admin-alert" role="alert">
+        {{ studentsError }}
+        <button type="button" @click="loadStudents">Retry</button>
+      </p>
+
+      <div v-if="isLoadingStudents" class="admin-loading" role="status">
+        <span class="admin-spinner" aria-hidden="true"></span>
+        Loading students…
+      </div>
+      <div v-else-if="filteredStudents.length === 0" class="admin-empty">
+        <span aria-hidden="true">⌕</span>
+        <h3>{{ studentQuery ? 'No matching students' : 'No student records yet' }}</h3>
+        <p>{{ studentQuery ? 'Try another name, email address, or registration ID.' : 'Registered students will appear here.' }}</p>
+      </div>
+      <div v-else class="student-list">
+        <article
+          v-for="student in filteredStudents"
+          :key="studentKey(student)"
+          class="student-record"
+        >
+          <div class="student-record-heading">
+            <span class="applicant-avatar" aria-hidden="true">{{ initials(studentName(student)) }}</span>
+            <div>
+              <h3>{{ studentName(student) }}</h3>
+              <p>{{ student.email || 'No email provided' }}</p>
+            </div>
+          </div>
+          <div class="student-record-detail">
+            <span>Registration ID</span>
+            <strong>{{ student.registrationNo || student.registrationNumber || student.enrollmentNumber || student.id || '—' }}</strong>
+          </div>
+          <div class="student-record-detail">
+            <span>Course</span>
+            <strong>{{ student.course || student.track || '—' }}</strong>
+          </div>
+          <div class="student-record-detail">
+            <span>Mobile</span>
+            <strong>{{ student.phone || student.mobile || '—' }}</strong>
+          </div>
+          <span class="student-status">{{ student.academicStatus || student.status || 'Status unavailable' }}</span>
+        </article>
+      </div>
+    </section>
   </section>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue';
-import { approveAdmission, getAdmissions } from '../../utils/authApi.js';
+import { approveAdmission, getAdmissions, getStudents } from '../../utils/authApi.js';
 
 const props = defineProps({
   session: {
@@ -147,10 +203,14 @@ const emit = defineEmits(['session-expired']);
 
 const admissions = ref([]);
 const isLoading = ref(true);
+const students = ref([]);
+const isLoadingStudents = ref(true);
 const searchQuery = ref('');
+const studentQuery = ref('');
 const confirmingId = ref('');
 const approvingId = ref('');
 const errorMessage = ref('');
+const studentsError = ref('');
 const approvalError = ref('');
 const successMessage = ref('');
 
@@ -178,11 +238,28 @@ const pendingAdmissions = computed(() => {
 
 const approvedCount = computed(() => admissions.value.filter(isApproved).length);
 
+const filteredStudents = computed(() => {
+  const query = studentQuery.value.toLowerCase();
+  return students.value.filter(student => !query || [
+    student.name,
+    student.fullName,
+    student.email,
+    student.registrationNo,
+    student.registrationNumber,
+    student.enrollmentNumber,
+    student.id
+  ].some(value => String(value || '').toLowerCase().includes(query)));
+});
+
 const admissionKey = admission => String(
   admission.id || admission.registrationNo || admission.registrationNumber || admission.email
 );
 
 const admissionName = admission => admission.candidateName || admission.fullName || admission.name || 'Student applicant';
+const studentKey = student => String(
+  student.id || student.registrationNo || student.registrationNumber || student.enrollmentNumber || student.email
+);
+const studentName = student => student.name || student.fullName || student.studentName || 'Student';
 
 const initials = name => name
   .split(/\s+/)
@@ -215,6 +292,26 @@ const loadAdmissions = async () => {
     errorMessage.value = error.message || 'Could not load student registrations.';
   } finally {
     isLoading.value = false;
+  }
+};
+
+const loadStudents = async () => {
+  isLoadingStudents.value = true;
+  studentsError.value = '';
+  try {
+    students.value = await getStudents(props.session.token);
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    if (error.status === 403) {
+      studentsError.value = 'This student list is only available to administrators.';
+      return;
+    }
+    studentsError.value = error.message || 'Could not load the student list.';
+  } finally {
+    isLoadingStudents.value = false;
   }
 };
 
@@ -259,7 +356,10 @@ const approve = async admission => {
   }
 };
 
-onMounted(loadAdmissions);
+onMounted(() => {
+  loadAdmissions();
+  loadStudents();
+});
 </script>
 
 <style scoped>
@@ -610,6 +710,74 @@ onMounted(loadAdmissions);
   background: #eaf6e7;
 }
 
+.student-directory {
+  margin-top: 1.25rem;
+}
+
+.student-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.student-record {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) repeat(3, minmax(100px, 1fr)) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem;
+  border: 1px solid #e0e9d8;
+  border-radius: 14px;
+  background: #fcfdf9;
+}
+
+.student-record-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.student-record-heading h3 {
+  margin: 0;
+  color: #2e4b40;
+  font-size: 0.92rem;
+}
+
+.student-record-heading p {
+  margin: 0.2rem 0 0;
+  color: #718278;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.student-record-detail {
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.student-record-detail span {
+  color: #829087;
+  font-size: 0.7rem;
+}
+
+.student-record-detail strong {
+  color: #36534a;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.student-status {
+  justify-self: end;
+  padding: 0.35rem 0.6rem;
+  border-radius: 999px;
+  color: #48604a;
+  background: #edf4e5;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-align: center;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -643,6 +811,18 @@ onMounted(loadAdmissions);
     width: 100%;
   }
 
+  .student-record {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-record-heading {
+    grid-column: 1 / -1;
+  }
+
+  .student-status {
+    justify-self: start;
+  }
+
   .application-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -673,6 +853,15 @@ onMounted(loadAdmissions);
 
   .application-detail-wide {
     grid-column: auto;
+  }
+
+  .student-record {
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .student-record-detail strong {
+    font-size: 0.76rem;
   }
 
   .application-actions {

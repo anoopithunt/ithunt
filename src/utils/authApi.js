@@ -50,6 +50,11 @@ export async function getAdmissions(token) {
   return response.admissions || response.data || [];
 }
 
+export async function getStudents(token) {
+  const response = await requestJson('/api/students', { token });
+  return response.students || response.data || [];
+}
+
 export async function approveAdmission(token, admissionId) {
   return requestJson(`/api/admissions/${encodeURIComponent(admissionId)}/confirm`, {
     method: 'POST',
