@@ -45,6 +45,19 @@ export async function updateStudentProfile(token, details) {
   return requestJson('/api/students/profile', { method: 'PUT', token, data: details });
 }
 
+export async function getAdmissions(token) {
+  const response = await requestJson('/api/admissions', { token });
+  return response.admissions || response.data || [];
+}
+
+export async function approveAdmission(token, admissionId) {
+  return requestJson(`/api/admissions/${encodeURIComponent(admissionId)}/confirm`, {
+    method: 'POST',
+    token,
+    data: {}
+  });
+}
+
 function getTokenExpiry(token) {
   const payloadSegment = token.split('.')[1];
   if (!payloadSegment) return null;

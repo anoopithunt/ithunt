@@ -30,8 +30,13 @@
         @logout="logout"
       />
 
+      <SuperAdminDashboard
+        v-if="authSession?.user?.role === 'superadmin'"
+        :session="authSession"
+        @session-expired="logout"
+      />
       <UserDashboard
-        v-if="authSession"
+        v-else-if="authSession"
         :session="authSession"
         @profile-updated="handleProfileUpdated"
         @session-expired="logout"
@@ -131,6 +136,7 @@ import { ref } from 'vue';
 import AppHeader from './components/AppHeader.vue';
 import NielitProjectSection from './components/sections/NielitProjectSection.vue';
 import AuthSection from './components/sections/AuthSection.vue';
+import SuperAdminDashboard from './components/sections/SuperAdminDashboard.vue';
 import UserDashboard from './components/sections/UserDashboard.vue';
 import NielitPdfPreviewModal from './components/modals/NielitPdfPreviewModal.vue';
 import { clearAuthSession, getStoredAuthSession, saveAuthSession } from './utils/authApi.js';

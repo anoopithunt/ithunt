@@ -1,0 +1,696 @@
+<template>
+  <section class="admin-dashboard" aria-labelledby="admin-title">
+    <header class="admin-welcome">
+      <div>
+        <p class="admin-eyebrow"><span></span> IT HUNT administration</p>
+        <h1 id="admin-title">Student registrations</h1>
+        <p>Review new applications and approve accounts when they’re ready for access.</p>
+      </div>
+      <div class="admin-overview" aria-label="Admission summary">
+        <div><strong>{{ pendingAdmissions.length }}</strong><span>Pending review</span></div>
+        <div><strong>{{ approvedCount }}</strong><span>Approved</span></div>
+      </div>
+    </header>
+
+    <section class="admin-panel" aria-labelledby="pending-title">
+      <header class="admin-panel-header">
+        <div>
+          <h2 id="pending-title">Pending applications</h2>
+          <p>Approval activates the applicant’s existing account.</p>
+        </div>
+        <label class="admin-search">
+          <span class="sr-only">Search applications</span>
+          <input v-model.trim="searchQuery" type="search" placeholder="Search name, email or ID">
+        </label>
+      </header>
+
+      <p v-if="errorMessage" class="admin-alert" role="alert">
+        {{ errorMessage }}
+        <button type="button" @click="loadAdmissions">Retry</button>
+      </p>
+      <p v-if="successMessage" class="admin-success" role="status">{{ successMessage }}</p>
+      <p v-if="approvalError" class="admin-alert" role="alert">{{ approvalError }}</p>
+
+      <div v-if="isLoading" class="admin-loading" role="status">
+        <span class="admin-spinner" aria-hidden="true"></span>
+        Loading student registrations…
+      </div>
+      <div v-else-if="pendingAdmissions.length === 0" class="admin-empty">
+        <span aria-hidden="true">✓</span>
+        <h3>{{ searchQuery ? 'No matching applications' : 'You’re all caught up' }}</h3>
+        <p>{{ searchQuery ? 'Try another name, email address, or registration ID.' : 'There are no student registrations waiting for approval.' }}</p>
+      </div>
+
+      <div v-else class="application-list">
+        <article
+          v-for="admission in pendingAdmissions"
+          :key="admissionKey(admission)"
+          class="application-card"
+        >
+          <header class="application-header">
+            <div class="applicant-heading">
+              <span class="applicant-avatar" aria-hidden="true">{{ initials(admissionName(admission)) }}</span>
+              <div>
+                <h3>{{ admissionName(admission) }}</h3>
+                <p>{{ admission.email || 'No email provided' }}</p>
+              </div>
+            </div>
+            <span class="pending-badge">Pending review</span>
+          </header>
+
+          <dl class="application-details">
+            <div>
+              <dt>Registration ID</dt>
+              <dd>{{ admission.registrationNo || admission.registrationNumber || admission.id || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Course</dt>
+              <dd>{{ admission.course || admission.track || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Mobile</dt>
+              <dd>{{ admission.phone || admission.mobile || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Guardian</dt>
+              <dd>{{ admission.fatherName || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Location</dt>
+              <dd>{{ [admission.district, admission.state].filter(Boolean).join(', ') || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Submitted</dt>
+              <dd>{{ formatDate(admission.createdAt || admission.date) }}</dd>
+            </div>
+            <div class="application-detail-wide">
+              <dt>Address</dt>
+              <dd>{{ admission.address || '—' }}</dd>
+            </div>
+            <div>
+              <dt>Fee status</dt>
+              <dd>{{ admission.feeStatus || 'Not provided' }}</dd>
+            </div>
+            <div>
+              <dt>Amount recorded</dt>
+              <dd>{{ admission.amountPaid || '₹0' }}</dd>
+            </div>
+          </dl>
+
+          <div class="application-actions">
+            <template v-if="confirmingId === admissionKey(admission)">
+              <p>Approve this registration and activate the student’s account?</p>
+              <button
+                class="admin-cancel-button"
+                type="button"
+                :disabled="approvingId === admissionKey(admission)"
+                @click="confirmingId = ''"
+              >
+                Cancel
+              </button>
+              <button
+                class="admin-approve-button"
+                type="button"
+                :disabled="approvingId === admissionKey(admission)"
+                @click="approve(admission)"
+              >
+                {{ approvingId === admissionKey(admission) ? 'Approving…' : 'Confirm approval' }}
+              </button>
+            </template>
+            <button
+              v-else
+              class="admin-approve-button"
+              type="button"
+              @click="beginApproval(admission)"
+            >
+              Approve registration <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </section>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue';
+import { approveAdmission, getAdmissions } from '../../utils/authApi.js';
+
+const props = defineProps({
+  session: {
+    type: Object,
+    required: true
+  }
+});
+
+const emit = defineEmits(['session-expired']);
+
+const admissions = ref([]);
+const isLoading = ref(true);
+const searchQuery = ref('');
+const confirmingId = ref('');
+const approvingId = ref('');
+const errorMessage = ref('');
+const approvalError = ref('');
+const successMessage = ref('');
+
+const normalizedStatus = admission => String(admission.status || '').trim().toLowerCase();
+const isApproved = admission => admission.admissionConfirmed === true ||
+  ['confirmed', 'active', 'approved'].includes(normalizedStatus(admission));
+
+const pendingAdmissions = computed(() => {
+  const query = searchQuery.value.toLowerCase();
+  return admissions.value.filter(admission => {
+    const status = normalizedStatus(admission);
+    if (isApproved(admission) || ['rejected', 'cancelled'].includes(status)) return false;
+    if (!query) return true;
+
+    return [
+      admission.candidateName,
+      admission.fullName,
+      admission.email,
+      admission.registrationNo,
+      admission.registrationNumber,
+      admission.id
+    ].some(value => String(value || '').toLowerCase().includes(query));
+  });
+});
+
+const approvedCount = computed(() => admissions.value.filter(isApproved).length);
+
+const admissionKey = admission => String(
+  admission.id || admission.registrationNo || admission.registrationNumber || admission.email
+);
+
+const admissionName = admission => admission.candidateName || admission.fullName || admission.name || 'Student applicant';
+
+const initials = name => name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map(part => part[0].toUpperCase())
+  .join('');
+
+const formatDate = value => {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
+};
+
+const loadAdmissions = async () => {
+  isLoading.value = true;
+  errorMessage.value = '';
+  approvalError.value = '';
+  try {
+    admissions.value = await getAdmissions(props.session.token);
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    if (error.status === 403) {
+      errorMessage.value = 'This dashboard is only available to administrators.';
+      return;
+    }
+    errorMessage.value = error.message || 'Could not load student registrations.';
+  } finally {
+    isLoading.value = false;
+  }
+};
+
+const beginApproval = admission => {
+  confirmingId.value = admissionKey(admission);
+  approvalError.value = '';
+  successMessage.value = '';
+};
+
+const approve = async admission => {
+  const id = admissionKey(admission);
+  if (!id) {
+    approvalError.value = 'This application has no registration ID and cannot be approved.';
+    return;
+  }
+
+  approvingId.value = id;
+  approvalError.value = '';
+  successMessage.value = '';
+  try {
+    const response = await approveAdmission(props.session.token, id);
+    const updatedAdmission = response.data?.admission;
+    if (updatedAdmission) {
+      admissions.value = admissions.value.map(item =>
+        admissionKey(item) === id ? { ...item, ...updatedAdmission } : item
+      );
+    } else {
+      admissions.value = admissions.value.map(item =>
+        admissionKey(item) === id ? { ...item, status: 'Confirmed', admissionConfirmed: true } : item
+      );
+    }
+    confirmingId.value = '';
+    successMessage.value = `${admissionName(admission)} was approved. Their account is now active.`;
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    approvalError.value = error.message || 'Could not approve this registration.';
+  } finally {
+    approvingId.value = '';
+  }
+};
+
+onMounted(loadAdmissions);
+</script>
+
+<style scoped>
+.admin-dashboard {
+  width: min(calc(100% - 3rem), 1120px);
+  margin: 0 auto;
+  padding: clamp(1.5rem, 5vw, 3.5rem) 0 4rem;
+}
+
+.admin-welcome {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.admin-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.55rem;
+  color: #71872d;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.admin-eyebrow span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #36b78f;
+}
+
+.admin-welcome h1 {
+  margin: 0;
+  color: #1f3b34;
+  font-size: clamp(2rem, 5vw, 3.3rem);
+  letter-spacing: -0.06em;
+}
+
+.admin-welcome > div:first-child > p:last-child {
+  margin: 0.55rem 0 0;
+  color: #64776f;
+  line-height: 1.6;
+}
+
+.admin-overview {
+  display: flex;
+  gap: 0.7rem;
+}
+
+.admin-overview div {
+  min-width: 116px;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid #dce8c7;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.admin-overview strong {
+  color: #2b765e;
+  font-size: 1.35rem;
+}
+
+.admin-overview span {
+  color: #718278;
+  font-size: 0.75rem;
+}
+
+.admin-panel {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid #dce8c7;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 18px 48px rgba(73, 104, 67, 0.09);
+}
+
+.admin-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.1rem;
+}
+
+.admin-panel-header h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.35rem;
+  letter-spacing: -0.04em;
+}
+
+.admin-panel-header p {
+  margin: 0.35rem 0 0;
+  color: #718278;
+  font-size: 0.85rem;
+}
+
+.admin-search input {
+  width: min(100%, 290px);
+  min-height: 42px;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #d2dec2;
+  border-radius: 10px;
+  outline: 0;
+  color: #263d35;
+  background: #fcfdf9;
+  font: inherit;
+}
+
+.admin-search input:focus {
+  border-color: #36b78f;
+  box-shadow: 0 0 0 3px rgba(54, 183, 143, 0.13);
+}
+
+.application-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.application-card {
+  padding: clamp(1rem, 2.5vw, 1.4rem);
+  border: 1px solid #e0e9d8;
+  border-radius: 16px;
+  background: #fcfdf9;
+}
+
+.application-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.applicant-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.applicant-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #2b765e;
+  background: #e8f4dc;
+  font-size: 0.85rem;
+  font-weight: 850;
+}
+
+.applicant-heading h3 {
+  margin: 0;
+  color: #2e4b40;
+  font-size: 1.05rem;
+}
+
+.applicant-heading p {
+  margin: 0.25rem 0 0;
+  color: #718278;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.pending-badge {
+  flex: 0 0 auto;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  color: #80600c;
+  background: #fff3c4;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.application-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem 1.1rem;
+  margin: 1.15rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid #e8eee0;
+}
+
+.application-details div {
+  min-width: 0;
+}
+
+.application-details dt {
+  margin-bottom: 0.25rem;
+  color: #829087;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.application-details dd {
+  margin: 0;
+  color: #36534a;
+  font-size: 0.86rem;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.application-detail-wide {
+  grid-column: 1 / -1;
+}
+
+.application-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid #e8eee0;
+}
+
+.application-actions p {
+  flex: 1 1 100%;
+  margin: 0 0 0.25rem;
+  color: #496158;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.admin-approve-button,
+.admin-cancel-button {
+  min-height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid #2b9b78;
+  border-radius: 999px;
+  color: #fff;
+  background: #2b9b78;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.admin-approve-button:hover:not(:disabled) {
+  color: #2b765e;
+  background: #fff;
+}
+
+.admin-cancel-button {
+  border-color: #cdddbf;
+  color: #42675a;
+  background: #f7faef;
+}
+
+.admin-cancel-button:hover:not(:disabled) {
+  background: #fff;
+}
+
+.admin-approve-button:disabled,
+.admin-cancel-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.admin-loading,
+.admin-empty {
+  min-height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.6rem;
+  color: #64776f;
+  text-align: center;
+}
+
+.admin-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid #d5e7cc;
+  border-top-color: #31a980;
+  border-radius: 50%;
+  animation: admin-spin 800ms linear infinite;
+}
+
+@keyframes admin-spin {
+  to { transform: rotate(360deg); }
+}
+
+.admin-empty > span {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #2b765e;
+  background: #e8f4dc;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.admin-empty h3 {
+  margin: 0;
+  color: #2e4b40;
+}
+
+.admin-empty p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.admin-alert,
+.admin-success {
+  margin: 0 0 0.9rem;
+  padding: 0.75rem 1rem;
+  border-radius: 11px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.admin-alert {
+  color: #923d33;
+  background: #fff0ec;
+}
+
+.admin-alert button {
+  margin-left: 0.5rem;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.admin-success {
+  color: #246548;
+  background: #eaf6e7;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 760px) {
+  .admin-welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-overview {
+    width: 100%;
+  }
+
+  .admin-overview div {
+    flex: 1;
+  }
+
+  .admin-panel-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-search input {
+    width: 100%;
+  }
+
+  .application-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-dashboard {
+    width: min(calc(100% - 1.5rem), 1120px);
+    padding-top: 1.5rem;
+  }
+
+  .admin-panel {
+    padding: 0.9rem;
+    border-radius: 17px;
+  }
+
+  .application-card {
+    padding: 0.9rem;
+  }
+
+  .application-header {
+    flex-direction: column;
+  }
+
+  .application-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .application-detail-wide {
+    grid-column: auto;
+  }
+
+  .application-actions {
+    justify-content: stretch;
+  }
+
+  .application-actions > button {
+    flex: 1;
+  }
+
+  .application-actions p {
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-spinner {
+    animation: none;
+  }
+}
+</style>
