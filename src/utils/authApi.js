@@ -67,6 +67,22 @@ export function getStudentRecords(token, studentId) {
   return requestJson(`/api/students/${encodeURIComponent(studentId)}/records`, { token });
 }
 
+export function addStudentFeeRecord(token, studentId, details) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}/fees`, {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
+export function addStudentAttendanceRecord(token, studentId, details) {
+  return requestJson(`/api/students/${encodeURIComponent(studentId)}/attendance`, {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
 export function setStudentActive(token, studentId, active) {
   return requestJson(`/api/students/${encodeURIComponent(studentId)}/status`, {
     method: 'PATCH',

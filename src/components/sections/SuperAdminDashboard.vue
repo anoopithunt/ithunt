@@ -75,8 +75,51 @@
                 <h2 id="student-fees-title">Fee records</h2>
                 <p>Payments recorded for this student.</p>
               </div>
-              <span class="student-record-count">{{ studentFeeRecords.length }}</span>
+              <div class="student-record-header-actions">
+                <span class="student-record-count">{{ studentFeeRecords.length }}</span>
+                <button class="add-student-record-button" type="button" @click="toggleFeeForm">
+                  <span aria-hidden="true">＋</span> Add fee
+                </button>
+              </div>
             </header>
+
+            <form v-if="showFeeForm" class="student-record-form" @submit.prevent="saveNewFeeRecord">
+              <h3>Add fee record</h3>
+              <label>
+                <span>Amount (₹)</span>
+                <input v-model="feeForm.amount" type="number" min="0.01" max="1000000000" step="0.01" required>
+              </label>
+              <label>
+                <span>Payment date</span>
+                <input v-model="feeForm.paymentDate" type="date" required>
+              </label>
+              <label>
+                <span>Payment method</span>
+                <select v-model="feeForm.paymentMode" required>
+                  <option value="UPI">UPI</option>
+                  <option value="Cash">Cash</option>
+                  <option value="Bank transfer">Bank transfer</option>
+                  <option value="Card">Card</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label>
+                <span>Fee status</span>
+                <select v-model="feeForm.status" required>
+                  <option value="Verified & Paid">Verified &amp; Paid</option>
+                  <option value="Pending Verification">Pending verification</option>
+                </select>
+              </label>
+              <p v-if="feeFormError" class="student-record-form-error" role="alert">{{ feeFormError }}</p>
+              <div class="student-record-form-actions">
+                <button class="admin-cancel-button" type="button" :disabled="isSavingFee" @click="showFeeForm = false">
+                  Cancel
+                </button>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingFee">
+                  {{ isSavingFee ? 'Adding…' : 'Save fee record' }}
+                </button>
+              </div>
+            </form>
 
             <div v-if="isLoadingStudentRecords" class="admin-loading" role="status">
               <span class="admin-spinner" aria-hidden="true"></span>
@@ -123,7 +166,38 @@
                 <h2 id="student-attendance-title">Attendance record</h2>
                 <p>Attendance currently stored on the student profile.</p>
               </div>
+              <button class="add-student-record-button" type="button" @click="toggleAttendanceForm">
+                <span aria-hidden="true">＋</span> Add attendance
+              </button>
             </header>
+
+            <form v-if="showAttendanceForm" class="student-record-form" @submit.prevent="saveNewAttendanceRecord">
+              <h3>Add attendance record</h3>
+              <label>
+                <span>Date</span>
+                <input v-model="attendanceForm.date" type="date" required>
+              </label>
+              <label>
+                <span>Attendance status</span>
+                <select v-model="attendanceForm.status" required>
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                </select>
+              </label>
+              <label class="student-record-form-wide">
+                <span>Class / subject <small>Optional</small></span>
+                <input v-model.trim="attendanceForm.subject" maxlength="120" placeholder="e.g. Web Development">
+              </label>
+              <p v-if="attendanceFormError" class="student-record-form-error" role="alert">{{ attendanceFormError }}</p>
+              <div class="student-record-form-actions">
+                <button class="admin-cancel-button" type="button" :disabled="isSavingAttendance" @click="showAttendanceForm = false">
+                  Cancel
+                </button>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingAttendance">
+                  {{ isSavingAttendance ? 'Adding…' : 'Save attendance' }}
+                </button>
+              </div>
+            </form>
 
             <div v-if="isLoadingStudentRecords" class="admin-loading" role="status">
               <span class="admin-spinner" aria-hidden="true"></span>
@@ -414,8 +488,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import {
+  addStudentAttendanceRecord,
+  addStudentFeeRecord,
   approveAdmission,
   getAdmissions,
   getStudents,
@@ -432,6 +508,13 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['session-expired']);
+
+const todayDate = () => {
+  const date = new Date();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+};
 
 const admissions = ref([]);
 const isLoading = ref(true);
@@ -451,6 +534,23 @@ const studentRecordsError = ref('');
 const studentFeeRecords = ref([]);
 const studentAttendance = ref(null);
 const studentAttendanceRecords = ref([]);
+const showFeeForm = ref(false);
+const isSavingFee = ref(false);
+const feeFormError = ref('');
+const feeForm = reactive({
+  amount: '',
+  paymentDate: todayDate(),
+  paymentMode: 'UPI',
+  status: 'Verified & Paid'
+});
+const showAttendanceForm = ref(false);
+const isSavingAttendance = ref(false);
+const attendanceFormError = ref('');
+const attendanceForm = reactive({
+  date: todayDate(),
+  status: 'Present',
+  subject: ''
+});
 const selectedFee = ref(null);
 const receiptGeneratedAt = ref('');
 const confirmingId = ref('');
@@ -682,6 +782,79 @@ const printFeeReceipt = () => {
   document.body.classList.add('printing-fee-receipt');
   window.addEventListener('afterprint', clearPrintMode, { once: true });
   window.print();
+};
+
+const toggleFeeForm = () => {
+  showFeeForm.value = !showFeeForm.value;
+  feeFormError.value = '';
+};
+
+const saveNewFeeRecord = async () => {
+  const id = studentIdentifier(selectedStudent.value);
+  if (!id) {
+    feeFormError.value = 'This student has no registration ID, so a fee cannot be added.';
+    return;
+  }
+
+  isSavingFee.value = true;
+  feeFormError.value = '';
+  try {
+    const response = await addStudentFeeRecord(props.session.token, id, { ...feeForm });
+    studentFeeRecords.value = [response.data, ...studentFeeRecords.value];
+    showFeeForm.value = false;
+    feeForm.amount = '';
+    feeForm.paymentDate = todayDate();
+    feeForm.paymentMode = 'UPI';
+    feeForm.status = 'Verified & Paid';
+    studentActionSuccess.value = `Fee record added. Receipt ${response.data.receiptNo} is ready.`;
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    feeFormError.value = error.message || 'Could not add the fee record.';
+  } finally {
+    isSavingFee.value = false;
+  }
+};
+
+const toggleAttendanceForm = () => {
+  showAttendanceForm.value = !showAttendanceForm.value;
+  attendanceFormError.value = '';
+};
+
+const saveNewAttendanceRecord = async () => {
+  const id = studentIdentifier(selectedStudent.value);
+  if (!id) {
+    attendanceFormError.value = 'This student has no registration ID, so attendance cannot be added.';
+    return;
+  }
+
+  isSavingAttendance.value = true;
+  attendanceFormError.value = '';
+  try {
+    const response = await addStudentAttendanceRecord(props.session.token, id, { ...attendanceForm });
+    const record = response.data?.record;
+    studentAttendanceRecords.value = Array.isArray(response.data?.attendanceRecords)
+      ? response.data.attendanceRecords
+      : record
+        ? [...studentAttendanceRecords.value, record]
+        : studentAttendanceRecords.value;
+    studentAttendance.value = response.data?.attendance ?? studentAttendance.value;
+    showAttendanceForm.value = false;
+    attendanceForm.date = todayDate();
+    attendanceForm.status = 'Present';
+    attendanceForm.subject = '';
+    studentActionSuccess.value = 'Attendance record added.';
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    attendanceFormError.value = error.message || 'Could not add the attendance record.';
+  } finally {
+    isSavingAttendance.value = false;
+  }
 };
 
 const beginEdit = () => {
@@ -1458,6 +1631,113 @@ onMounted(() => {
   font-weight: 800;
 }
 
+.student-record-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.add-student-record-button {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #2b9b78;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(120deg, #36b78f, #247b61);
+  box-shadow: 0 5px 13px rgba(43, 139, 103, 0.16);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.add-student-record-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 17px rgba(43, 139, 103, 0.23);
+}
+
+.add-student-record-button > span {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.student-record-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding: 0.9rem;
+  border: 1px solid #dce8c7;
+  border-radius: 14px;
+  background: #f8fbf2;
+}
+
+.student-record-form h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #2e4b40;
+  font-size: 0.95rem;
+}
+
+.student-record-form label {
+  min-width: 0;
+  display: grid;
+  gap: 0.35rem;
+  color: #60736a;
+  font-size: 0.73rem;
+  font-weight: 700;
+}
+
+.student-record-form label span small {
+  color: #829087;
+  font-weight: 500;
+}
+
+.student-record-form input,
+.student-record-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #d2dec2;
+  border-radius: 9px;
+  outline: 0;
+  color: #263d35;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+}
+
+.student-record-form input:focus,
+.student-record-form select:focus {
+  border-color: #36b78f;
+  box-shadow: 0 0 0 3px rgba(54, 183, 143, 0.13);
+}
+
+.student-record-form-wide,
+.student-record-form-error,
+.student-record-form-actions {
+  grid-column: 1 / -1;
+}
+
+.student-record-form-error {
+  margin: 0;
+  color: #923d33;
+  font-size: 0.78rem;
+}
+
+.student-record-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
 .student-fee-list {
   display: grid;
   gap: 0.7rem;
@@ -1966,6 +2246,30 @@ onMounted(() => {
 
   .student-fee-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .student-record-header-actions {
+    align-items: flex-end;
+    flex-direction: column-reverse;
+  }
+
+  .student-record-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .student-record-form h3,
+  .student-record-form-wide,
+  .student-record-form-error,
+  .student-record-form-actions {
+    grid-column: auto;
+  }
+
+  .student-record-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .student-record-form-actions button {
+    width: 100%;
   }
 
   .fee-receipt-toolbar {

@@ -3,6 +3,7 @@ import { dbAdapter } from '../services/dbAdapter.js';
 import { generateToken, verifyToken, requireAdmin } from '../middleware/auth.js';
 import { loginRateLimit } from '../middleware/loginRateLimit.js';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'node:crypto';
 
 const router = Router();
 
@@ -26,6 +27,37 @@ const getStudentIdentifiers = (...records) => [
   ])
 ].filter(Boolean).map(value => String(value).trim());
 
+const matchesStudentIdentifier = (record, identifier) => {
+  const target = String(identifier || '').trim().toLowerCase();
+  return [
+    record?.id,
+    record?.userId,
+    record?.registrationNo,
+    record?.registrationNumber,
+    record?.enrollmentNumber,
+    record?.email
+  ].some(value => String(value || '').trim().toLowerCase() === target);
+};
+
+const findStudentAndAdmission = async identifier => {
+  let student = await dbAdapter.findById('students', identifier);
+  if (!student) {
+    student = (await dbAdapter.find('students')).find(record =>
+      matchesStudentIdentifier(record, identifier)
+    );
+  }
+
+  let admission = await dbAdapter.findById('admissions', identifier);
+  if (!admission) {
+    admission = (await dbAdapter.find('admissions')).find(record =>
+      matchesStudentIdentifier(record, identifier) ||
+      (student?.email && record.email?.toLowerCase() === student.email.toLowerCase())
+    );
+  }
+
+  return { student, admission };
+};
+
 const getStudentFeeRecords = async (...records) => {
   const identifiers = getStudentIdentifiers(...records);
   if (!identifiers.length) return [];
@@ -34,15 +66,17 @@ const getStudentFeeRecords = async (...records) => {
   const fees = await dbAdapter.find('fees', { studentId: { $in: identifiers } });
   return fees
     .filter(fee => normalizedIdentifiers.has(String(fee.studentId || '').trim().toLowerCase()))
-    .map(fee => ({
-      receiptNo: fee.receiptNo || fee.receiptNumber || '',
-      course: fee.course || fee.courseName || '',
-      amount: fee.amount || fee.amountPaid || '',
-      paymentMode: fee.paymentMode || fee.mode || '',
-      status: fee.status || '',
-      paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
-    }));
+    .map(toStudentFeeRecord);
 };
+
+const toStudentFeeRecord = fee => ({
+  receiptNo: fee.receiptNo || fee.receiptNumber || '',
+  course: fee.course || fee.courseName || '',
+  amount: fee.amount || fee.amountPaid || '',
+  paymentMode: fee.paymentMode || fee.mode || '',
+  status: fee.status || '',
+  paymentDate: fee.paymentDate || fee.date || fee.createdAt || ''
+});
 
 const getAttendanceRecords = student => Array.isArray(student?.attendanceRecords)
   ? student.attendanceRecords.map(record => ({
@@ -51,6 +85,12 @@ const getAttendanceRecords = student => Array.isArray(student?.attendanceRecords
     subject: record?.subject || record?.session || ''
   }))
   : [];
+
+const parseDateOnly = value => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value ? null : date;
+};
 
 /**
  * GET /api/students
@@ -139,26 +179,7 @@ router.get('/:id', verifyToken, async (req, res) => {
  */
 router.get('/:id/records', verifyToken, requireAdmin, async (req, res) => {
   try {
-    const targetId = String(req.params.id || '').trim().toLowerCase();
-    const matchesId = record => [
-      record.id,
-      record.userId,
-      record.registrationNo,
-      record.registrationNumber,
-      record.enrollmentNumber,
-      record.email
-    ].some(value => String(value || '').trim().toLowerCase() === targetId);
-
-    let student = await dbAdapter.findById('students', req.params.id);
-    if (!student) student = (await dbAdapter.find('students')).find(matchesId);
-
-    let admission = await dbAdapter.findById('admissions', req.params.id);
-    if (!admission) {
-      admission = (await dbAdapter.find('admissions')).find(record =>
-        matchesId(record) ||
-        (student?.email && record.email?.toLowerCase() === student.email.toLowerCase())
-      );
-    }
+    const { student, admission } = await findStudentAndAdmission(req.params.id);
 
     if (!student && !admission) {
       return res.status(404).json({ success: false, message: 'Student record not found.' });
@@ -175,6 +196,107 @@ router.get('/:id/records', verifyToken, requireAdmin, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message || 'Could not load student records.' });
+  }
+});
+
+/**
+ * POST /api/students/:id/fees
+ */
+router.post('/:id/fees', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const { student, admission } = await findStudentAndAdmission(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student profile not found.' });
+    }
+
+    const amount = Number(req.body?.amount);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000) {
+      return res.status(400).json({ success: false, message: 'Enter a valid fee amount greater than zero.' });
+    }
+    const paymentDate = parseDateOnly(req.body?.paymentDate);
+    if (!paymentDate) {
+      return res.status(400).json({ success: false, message: 'Enter a valid payment date.' });
+    }
+    const paymentModes = ['UPI', 'Cash', 'Bank transfer', 'Card', 'Other'];
+    const paymentMode = String(req.body?.paymentMode || '').trim();
+    if (!paymentModes.includes(paymentMode)) {
+      return res.status(400).json({ success: false, message: 'Select a valid payment method.' });
+    }
+    const feeStatuses = ['Verified & Paid', 'Pending Verification'];
+    const status = String(req.body?.status || '').trim();
+    if (!feeStatuses.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Select a valid fee status.' });
+    }
+
+    const receiptNo = `REC-${Date.now()}-${randomBytes(3).toString('hex').toUpperCase()}`;
+    const fee = await dbAdapter.create('fees', {
+      studentId: student.userId || student.registrationNo || student.enrollmentNumber || student.id,
+      studentName: student.name || student.fullName || admission?.candidateName || 'Student',
+      course: student.course || admission?.course || '',
+      receiptNo,
+      receiptNumber: receiptNo,
+      amount: `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`,
+      paymentMode,
+      status,
+      paymentDate: paymentDate.toISOString(),
+      date: req.body.paymentDate.split('-').reverse().join('/')
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Fee record added.',
+      data: toStudentFeeRecord(fee)
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Could not add fee record.' });
+  }
+});
+
+/**
+ * POST /api/students/:id/attendance
+ */
+router.post('/:id/attendance', verifyToken, requireAdmin, async (req, res) => {
+  try {
+    const { student } = await findStudentAndAdmission(req.params.id);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student profile not found.' });
+    }
+
+    const date = req.body?.date;
+    if (!parseDateOnly(date)) {
+      return res.status(400).json({ success: false, message: 'Enter a valid attendance date.' });
+    }
+    const status = String(req.body?.status || '').trim();
+    if (!['Present', 'Absent'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Select Present or Absent.' });
+    }
+    const subject = String(req.body?.subject || '').trim();
+    if (subject.length > 120) {
+      return res.status(400).json({ success: false, message: 'Class or subject must be 120 characters or fewer.' });
+    }
+
+    const record = {
+      id: `ATT-${Date.now()}-${randomBytes(3).toString('hex').toUpperCase()}`,
+      date,
+      status,
+      subject,
+      recordedBy: req.user?.name || 'Administrator',
+      createdAt: new Date().toISOString()
+    };
+    const attendanceRecords = [...getAttendanceRecords(student), record];
+    const updatedStudent = await dbAdapter.update('students', student.id, { attendanceRecords });
+
+    res.status(201).json({
+      success: true,
+      message: 'Attendance record added.',
+      data: {
+        record,
+        attendance: updatedStudent.attendance ?? student.attendance ?? null,
+        attendanceRecords: getAttendanceRecords(updatedStudent)
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message || 'Could not add attendance record.' });
   }
 });
 

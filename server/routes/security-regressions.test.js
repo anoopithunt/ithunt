@@ -746,6 +746,96 @@ test('administrator student records return only linked fee records and available
   }
 });
 
+test('student fee and attendance record creation requires administrator authorization', async () => {
+  const feeLayer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/:id/fees' && item.route.methods.post
+  );
+  const attendanceLayer = studentsModule.default.stack.find(item =>
+    item.route?.path === '/:id/attendance' && item.route.methods.post
+  );
+  assert.ok(feeLayer);
+  assert.ok(attendanceLayer);
+  for (const layer of [feeLayer, attendanceLayer]) {
+    const middleware = layer.route.stack.map(item => item.name);
+    assert.ok(middleware.includes('verifyToken'));
+    assert.ok(middleware.includes('requireAdmin'));
+  }
+
+  const original = {
+    findById: dbAdapter.findById,
+    find: dbAdapter.find,
+    create: dbAdapter.create,
+    update: dbAdapter.update
+  };
+  const student = {
+    id: 'student-id',
+    enrollmentNumber: 'ITH-TEST-1',
+    registrationNo: 'ITH-TEST-1',
+    name: 'Student',
+    email: 'student@example.com',
+    course: 'Web Development',
+    attendanceRecords: []
+  };
+  const admission = { id: 'admission-id', registrationNo: 'ITH-TEST-1', email: 'student@example.com' };
+  const createdFees = [];
+  const studentUpdates = [];
+  const makeResponse = () => ({
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  });
+
+  dbAdapter.findById = async collection => collection === 'students' ? student : admission;
+  dbAdapter.find = async () => [];
+  dbAdapter.create = async (collection, fields) => {
+    createdFees.push({ collection, fields });
+    return fields;
+  };
+  dbAdapter.update = async (collection, id, fields) => {
+    studentUpdates.push({ collection, id, fields });
+    return { ...student, ...fields, id };
+  };
+
+  try {
+    const feeResponse = makeResponse();
+    await feeLayer.route.stack.at(-1).handle({
+      params: { id: 'ITH-TEST-1' },
+      body: {
+        amount: 1250,
+        paymentDate: '2026-03-10',
+        paymentMode: 'UPI',
+        status: 'Verified & Paid'
+      },
+      user: { name: 'SuperAdmin' }
+    }, feeResponse);
+    assert.equal(feeResponse.statusCode, 201);
+    assert.equal(createdFees[0].collection, 'fees');
+    assert.equal(createdFees[0].fields.studentId, 'ITH-TEST-1');
+    assert.match(feeResponse.body.data.receiptNo, /^REC-/);
+    assert.equal(feeResponse.body.data.amount, '₹1,250');
+
+    const attendanceResponse = makeResponse();
+    await attendanceLayer.route.stack.at(-1).handle({
+      params: { id: 'ITH-TEST-1' },
+      body: { date: '2026-03-11', status: 'Present', subject: 'Web Development' },
+      user: { name: 'SuperAdmin' }
+    }, attendanceResponse);
+    assert.equal(attendanceResponse.statusCode, 201);
+    assert.equal(studentUpdates[0].collection, 'students');
+    assert.equal(studentUpdates[0].fields.attendanceRecords[0].status, 'Present');
+    assert.equal(attendanceResponse.body.data.attendanceRecords[0].subject, 'Web Development');
+  } finally {
+    Object.assign(dbAdapter, original);
+  }
+});
+
 test('student can update their profile by authenticated email and changes persist to linked records', async () => {
   const layer = studentsModule.default.stack.find(item =>
     item.route?.path === '/profile' && item.route.methods.put
