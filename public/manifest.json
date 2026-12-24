@@ -1,7 +1,7 @@
 {
-  "name": "IT HUNT - Software Solutions & Tech Academy",
+  "name": "IT HUNT - Software Development & Digital Product Engineering",
   "short_name": "IT HUNT",
-  "description": "Submit NIELIT project details and preview the generated four-page project PDF from IT HUNT.",
+  "description": "Custom software, web and mobile products, cloud solutions, and IT HUNT student services.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#edf8df",

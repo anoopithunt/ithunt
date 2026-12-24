@@ -4,7 +4,7 @@
       <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="64" height="64">
       <span>
         <strong>IT HUNT</strong>
-        <small>Software Solutions &amp; IT Career Development</small>
+        <small>Software Development Company</small>
       </span>
     </a>
 
@@ -17,7 +17,12 @@
         <button v-else class="home-signin-cta" type="button" @click="$emit('sign-in')">
           Sign in
         </button>
-        <button class="home-header-cta" type="button" @click="$emit('project-form')">
+        <a v-if="!user" class="home-header-cta" href="tel:+919795771806">
+          <span class="home-header-cta-long">Contact our team</span>
+          <span class="home-header-cta-short">Contact</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <button v-else class="home-header-cta" type="button" @click="$emit('project-form')">
           <span class="home-header-cta-long">NIELIT project form</span>
           <span class="home-header-cta-short">NIELIT form</span>
           <span aria-hidden="true">↗</span>

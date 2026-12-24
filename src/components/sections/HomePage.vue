@@ -2,86 +2,83 @@
   <div>
     <section class="home-hero" aria-labelledby="home-title">
       <div class="home-copy">
-        <p class="home-eyebrow"><span></span> Practical learning. Real-world skills.</p>
-        <h1 id="home-title">Learn technology.<br><em>Build with purpose.</em></h1>
+        <p class="home-eyebrow"><span></span> Software development · Digital products · Cloud solutions</p>
+        <h1 id="home-title">Software built for business.<br><em>Ready for what’s next.</em></h1>
         <p class="home-intro">
-          IT HUNT is a technology training and software organization in Holagarh, Prayagraj.
-          We help learners build practical digital skills through guided learning and projects.
+          IT HUNT is a software development company based in India. We partner with organizations
+          to design and build custom web and mobile applications, digital platforms, and
+          cloud-connected products that solve real business challenges.
         </p>
         <div class="home-actions">
-          <button class="home-primary-cta" type="button" @click="emit('project-form')">
-            Start NIELIT project submission <span aria-hidden="true">→</span>
-          </button>
-          <a class="home-secondary-cta" href="#our-purpose">Why IT HUNT?</a>
+          <a class="home-primary-cta" href="tel:+919795771806">
+            Talk to our team <span aria-hidden="true">→</span>
+          </a>
+          <a class="home-secondary-cta" href="#capabilities">Explore our capabilities</a>
         </div>
-        <p class="home-location"><span aria-hidden="true">⌖</span> Holagarh, Prayagraj, Uttar Pradesh</p>
+        <p class="home-location"><span aria-hidden="true">⌖</span> Based in Prayagraj, India · Built with a global outlook</p>
       </div>
 
       <div class="home-visual" aria-hidden="true">
         <div class="visual-orbit orbit-one"></div>
         <div class="visual-orbit orbit-two"></div>
         <div class="visual-mark">IT<span>HUNT</span></div>
-        <div class="learning-card">
-          <p class="learning-card-label">A path with purpose</p>
-          <div class="learning-step">
-            <span class="learning-step-number">01</span>
-            <span>Learn the fundamentals</span>
-            <span class="learning-check">✓</span>
+        <div class="delivery-card">
+          <p class="delivery-card-label">From challenge to launch</p>
+          <div class="delivery-step">
+            <span class="delivery-step-number">01</span>
+            <span>Understand the opportunity</span>
+            <span class="delivery-check">✓</span>
           </div>
-          <div class="learning-step">
-            <span class="learning-step-number">02</span>
-            <span>Practice with projects</span>
-            <span class="learning-check">✓</span>
+          <div class="delivery-step">
+            <span class="delivery-step-number">02</span>
+            <span>Design the right solution</span>
+            <span class="delivery-check">✓</span>
           </div>
-          <div class="learning-step">
-            <span class="learning-step-number">03</span>
-            <span>Grow your confidence</span>
-            <span class="learning-check">↗</span>
+          <div class="delivery-step">
+            <span class="delivery-step-number">03</span>
+            <span>Build, launch, evolve</span>
+            <span class="delivery-check">↗</span>
           </div>
         </div>
-        <span class="visual-bubble bubble-learn">LEARN</span>
-        <span class="visual-bubble bubble-grow">GROW</span>
+        <span class="visual-bubble bubble-design">DESIGN</span>
+        <span class="visual-bubble bubble-build">BUILD</span>
       </div>
     </section>
 
-    <section id="our-purpose" class="purpose-section" aria-labelledby="purpose-title">
+    <section id="capabilities" class="purpose-section" aria-labelledby="purpose-title">
       <div class="purpose-heading">
-        <p class="home-eyebrow"><span></span> What we believe</p>
-        <h2 id="purpose-title">Technology should open doors.</h2>
+        <p class="home-eyebrow"><span></span> What we build</p>
+        <h2 id="purpose-title">Digital products that move business forward.</h2>
         <p>
-          Our purpose is to make technology education more hands-on, useful, and connected
-          to the opportunities learners want to pursue.
+          From a focused application to a connected business platform, we turn complex needs
+          into dependable software that can grow with your organization.
         </p>
       </div>
       <div class="purpose-cards">
         <article class="purpose-card">
           <span class="purpose-icon" aria-hidden="true">01</span>
-          <h3>Learn by doing</h3>
-          <p>Build understanding through practical skills, not just theory.</p>
+          <h3>Custom software</h3>
+          <p>Purpose-built applications and platforms shaped around your workflows, goals, and users.</p>
         </article>
         <article class="purpose-card">
           <span class="purpose-icon" aria-hidden="true">02</span>
-          <h3>Make ideas real</h3>
-          <p>Use guided projects to turn learning into work you can show.</p>
+          <h3>Web &amp; mobile products</h3>
+          <p>Modern digital experiences engineered for performance, accessibility, and reliable use.</p>
         </article>
         <article class="purpose-card">
           <span class="purpose-icon" aria-hidden="true">03</span>
-          <h3>Move forward</h3>
-          <p>Grow confidence for further study and technology careers.</p>
+          <h3>Cloud &amp; integrations</h3>
+          <p>Connect systems, streamline operations, and create resilient foundations for growth.</p>
         </article>
       </div>
     </section>
 
     <footer class="home-footer">
-      <span>IT HUNT <span aria-hidden="true">·</span> Learn, build, grow.</span>
+      <span>IT HUNT <span aria-hidden="true">·</span> Digital products. Engineered for impact.</span>
       <a href="tel:+919795771806">Call +91 97957 71806</a>
     </footer>
   </div>
 </template>
-
-<script setup>
-const emit = defineEmits(['project-form']);
-</script>
 
 <style scoped>
 .home-hero,
@@ -247,7 +244,7 @@ const emit = defineEmits(['project-form']);
   color: #36a983;
 }
 
-.learning-card {
+.delivery-card {
   width: min(82%, 350px);
   padding: 1.2rem;
   border: 1px solid rgba(255, 255, 255, 0.92);
@@ -258,7 +255,7 @@ const emit = defineEmits(['project-form']);
   animation: card-float 6s ease-in-out 850ms infinite;
 }
 
-.learning-card-label {
+.delivery-card-label {
   margin: 0 0 0.85rem;
   color: #72823b;
   font-size: 0.72rem;
@@ -267,7 +264,7 @@ const emit = defineEmits(['project-form']);
   text-transform: uppercase;
 }
 
-.learning-step {
+.delivery-step {
   min-height: 48px;
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr) 1.5rem;
@@ -279,13 +276,13 @@ const emit = defineEmits(['project-form']);
   font-weight: 650;
 }
 
-.learning-step-number {
+.delivery-step-number {
   color: #9baa70;
   font-size: 0.7rem;
   font-weight: 800;
 }
 
-.learning-check {
+.delivery-check {
   width: 24px;
   height: 24px;
   display: grid;
@@ -312,13 +309,13 @@ const emit = defineEmits(['project-form']);
   letter-spacing: 0.06em;
 }
 
-.bubble-learn {
+.bubble-design {
   top: 22%;
   left: 9%;
   animation: bubble-float 4.5s ease-in-out infinite;
 }
 
-.bubble-grow {
+.bubble-build {
   right: 8%;
   bottom: 17%;
   color: #685b18;
@@ -518,7 +515,7 @@ const emit = defineEmits(['project-form']);
     border-radius: 26px;
   }
 
-  .learning-card {
+  .delivery-card {
     width: min(88%, 350px);
     padding: 1rem;
   }
@@ -542,9 +539,9 @@ const emit = defineEmits(['project-form']);
   .home-copy > *,
   .home-visual,
   .visual-orbit,
-  .learning-card,
-  .bubble-learn,
-  .bubble-grow,
+  .delivery-card,
+  .bubble-design,
+  .bubble-build,
   .purpose-heading,
   .purpose-card,
   .home-footer {

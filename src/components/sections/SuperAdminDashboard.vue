@@ -286,7 +286,7 @@
                 <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="56" height="56">
                 <div>
                   <strong>IT HUNT</strong>
-                  <p>Software Solutions &amp; IT Career Development</p>
+                  <p>Software Development Company</p>
                 </div>
               </div>
               <div class="fee-receipt-title">
