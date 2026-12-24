@@ -77,11 +77,6 @@ export async function ensureDbConnected() {
   try { await connectMongo(); } catch (error) { console.warn('[DB] Initialization:', error.message); }
 }
 
-app.use(async (req, res, next) => {
-  if (!isMongoConnected()) await ensureDbConnected();
-  next();
-});
-
 const healthHandler = async (req, res) => {
   let dbErr = null;
   try { await connectMongo(); } catch (error) { dbErr = error.message; }
@@ -109,6 +104,18 @@ const healthHandler = async (req, res) => {
 
 app.get(['/api/health', '/health', '/api'], healthHandler);
 app.get('/', (req, res) => res.json({ message: 'IT HUNT MERN & AI Backend API Server', status: 'Running', docs: '/api/health' }));
+
+app.use('/api', async (req, res, next) => {
+  if (!isMongoConnected()) await ensureDbConnected();
+  if (!isMongoConnected()) {
+    res.set('Retry-After', '2');
+    return res.status(503).json({
+      success: false,
+      message: 'Database is temporarily unavailable. Please try again shortly.'
+    });
+  }
+  next();
+});
 
 app.use('/api', optionalAuth, enforceRoleSectionPermission);
 app.use('/api/auth', authRoutes);
