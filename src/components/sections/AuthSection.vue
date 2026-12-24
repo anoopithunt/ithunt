@@ -28,16 +28,6 @@
         </button>
       </template>
 
-      <template v-else-if="signedInUser">
-        <div class="auth-result-icon" aria-hidden="true">✓</div>
-        <p class="auth-card-eyebrow">Signed in</p>
-        <h2 id="auth-heading">Welcome, {{ signedInUser.name || signedInUser.fullName || 'learner' }}.</h2>
-        <p class="auth-result-copy">You’re signed in to your IT HUNT account.</p>
-        <button class="auth-submit" type="button" @click="$emit('back-home')">
-          Continue to home <span aria-hidden="true">→</span>
-        </button>
-      </template>
-
       <template v-else>
         <p class="auth-card-eyebrow">Welcome to IT HUNT</p>
         <h2 id="auth-heading">{{ mode === 'login' ? 'Sign in to your account' : 'Create a student account' }}</h2>
@@ -237,13 +227,12 @@
 import { reactive, ref } from 'vue';
 import { signIn, signUpStudent } from '../../utils/authApi.js';
 
-defineEmits(['back-home']);
+const emit = defineEmits(['back-home', 'authenticated']);
 
 const mode = ref('login');
 const isSubmitting = ref(false);
 const errorMessage = ref('');
 const registeredEmail = ref('');
-const signedInUser = ref(null);
 const loginIdentifier = ref('');
 const loginPassword = ref('');
 const showLoginPassword = ref(false);
@@ -279,9 +268,11 @@ const handleSignIn = async () => {
       email: loginIdentifier.value,
       password: loginPassword.value
     });
-    const user = response.data?.user;
-    if (!user) throw new Error('The server did not return an account profile.');
-    signedInUser.value = user;
+    const session = response.data;
+    if (!session?.user || !session?.token) {
+      throw new Error('The server did not return a valid login session.');
+    }
+    emit('authenticated', { user: session.user, token: session.token });
   } catch (error) {
     errorMessage.value = error.message || 'Unable to sign in. Please try again.';
   } finally {

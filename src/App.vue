@@ -5,6 +5,10 @@
         <button class="home-return" type="button" @click="showProjectForm = false">
           <span aria-hidden="true">←</span> IT HUNT home
         </button>
+        <div v-if="authSession" class="session-actions">
+          <span class="session-greeting">Signed in as {{ authSession.user.name }}</span>
+          <button class="session-logout" type="button" @click="logout">Sign out</button>
+        </div>
       </header>
       <NielitProjectSection
         @submit-nielit-project="openPdfPreview"
@@ -18,7 +22,10 @@
           <span aria-hidden="true">←</span> IT HUNT home
         </button>
       </header>
-      <AuthSection @back-home="showAuthSection = false" />
+      <AuthSection
+        @back-home="showAuthSection = false"
+        @authenticated="handleAuthenticated"
+      />
     </template>
 
     <template v-else>
@@ -31,7 +38,11 @@
           </span>
         </a>
         <div class="home-header-actions">
-          <button class="home-signin-cta" type="button" @click="showAuthSection = true">
+          <template v-if="authSession">
+            <span class="session-greeting">Hi, {{ authSession.user.name }}</span>
+            <button class="home-signin-cta" type="button" @click="logout">Sign out</button>
+          </template>
+          <button v-else class="home-signin-cta" type="button" @click="showAuthSection = true">
             Sign in
           </button>
           <button class="home-header-cta" type="button" @click="showProjectForm = true">
@@ -134,6 +145,7 @@ import { ref } from 'vue';
 import NielitProjectSection from './components/sections/NielitProjectSection.vue';
 import AuthSection from './components/sections/AuthSection.vue';
 import NielitPdfPreviewModal from './components/modals/NielitPdfPreviewModal.vue';
+import { clearAuthSession, getStoredAuthSession, saveAuthSession } from './utils/authApi.js';
 import { saveNielitProject } from './utils/nielitApiClient.js';
 
 const showProjectForm = ref(false);
@@ -141,6 +153,21 @@ const showAuthSection = ref(false);
 const showPdfPreview = ref(false);
 const submittedProject = ref({});
 const emailStatus = ref(null);
+const authSession = ref(getStoredAuthSession());
+
+const handleAuthenticated = (session) => {
+  saveAuthSession(session);
+  authSession.value = session;
+  showAuthSection.value = false;
+};
+
+const logout = () => {
+  clearAuthSession();
+  authSession.value = null;
+  showProjectForm.value = false;
+  showAuthSection.value = false;
+  showPdfPreview.value = false;
+};
 
 const openPdfPreview = async (project) => {
   submittedProject.value = project;
@@ -246,6 +273,38 @@ body {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+}
+
+.session-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.session-greeting {
+  max-width: 220px;
+  overflow: hidden;
+  color: #42675a;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.session-logout {
+  min-height: 40px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #b9d8bd;
+  border-radius: 999px;
+  color: #2b765e;
+  background: rgba(255, 255, 255, 0.7);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.session-logout:hover {
+  background: #fff;
 }
 
 .home-header-cta,
@@ -597,6 +656,10 @@ body {
 }
 
 .form-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   padding-top: 1rem;
 }
 
@@ -672,6 +735,10 @@ body {
 
   .home-header-actions {
     gap: 0.35rem;
+  }
+
+  .home-header .session-greeting {
+    display: none;
   }
 
   .home-hero {
