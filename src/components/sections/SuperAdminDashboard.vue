@@ -2392,8 +2392,11 @@ onMounted(() => {
   }
 
   .student-record-header-actions {
-    align-items: flex-end;
-    flex-direction: column-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
 
   .student-record-form {
