@@ -2308,6 +2308,7 @@ onMounted(() => {
   }
 
   .student-record {
+    position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -2317,10 +2318,19 @@ onMounted(() => {
 
   .student-record-heading {
     grid-column: 1 / -1;
+    padding-right: 2.75rem;
   }
 
   .student-record-action {
-    justify-items: start;
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    justify-items: center;
+    gap: 0;
+  }
+
+  .student-record-action > span {
+    display: none;
   }
 
   .student-detail-header {
