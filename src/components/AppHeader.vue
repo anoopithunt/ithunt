@@ -62,6 +62,7 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
 
 <style scoped>
 .home-header {
+  isolation: isolate;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -73,16 +74,26 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
   gap: 1rem;
   margin: 0;
   padding-inline: max(calc((100% - 1120px) / 2), 1.5rem);
-  border-bottom: 1px solid #d9e8d1;
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow: 0 8px 24px rgba(48, 79, 58, 0.08);
+  border-bottom: 1px solid #dcebd7;
+  background: linear-gradient(112deg, #fff 0%, #f3f8e9 56%, #e8f5ee 100%);
+  box-shadow: 0 8px 24px rgba(48, 79, 58, 0.1);
   backdrop-filter: blur(14px);
+}
+
+.home-header::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #f1d36d 0%, #9de29d 45%, #66d8bf 100%);
+  content: "";
 }
 
 .home-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.65rem;
   color: #1f3b34;
   text-decoration: none;
 }
@@ -91,6 +102,11 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
   width: 64px;
   height: 64px;
   flex: 0 0 64px;
+  padding: 5px;
+  border: 1px solid #dcebd7;
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 6px 16px rgba(48, 79, 58, 0.12);
   object-fit: contain;
 }
 
@@ -106,14 +122,14 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
 
 .home-brand small {
   margin-top: 0.15rem;
-  color: #718278;
+  color: #668176;
   font-size: 0.72rem;
 }
 
 .home-header-actions {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.65rem;
 }
 
 .session-greeting {
@@ -137,7 +153,7 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
   border-radius: 999px;
   font: inherit;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 750;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
@@ -146,9 +162,10 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
 
 .home-header-cta {
   padding: 0.65rem 1.1rem;
-  border: 1px solid #b9d8bd;
-  color: #2b765e;
-  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid #2b9b78;
+  color: #fff;
+  background: linear-gradient(120deg, #36b78f, #2b9b78);
+  box-shadow: 0 7px 18px rgba(43, 139, 103, 0.2);
 }
 
 .home-header-cta-short {
@@ -157,26 +174,35 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
 
 .home-signin-cta {
   padding: 0.65rem 1rem;
-  border: 1px solid #2b9b78;
-  color: #fff;
-  background: #2b9b78;
+  border: 1px solid #bad9c5;
+  color: #2b765e;
+  background: rgba(255, 255, 255, 0.8);
 }
 
 .home-header-cta:hover,
 .home-signin-cta:hover {
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 }
 
 .home-signin-cta:hover {
-  border-color: #b9d8bd;
-  color: #2b765e;
-  background: #fff;
+  border-color: #8bc6a0;
+  color: #1f624c;
+  background: #edf7e7;
+  box-shadow: 0 7px 18px rgba(48, 79, 58, 0.12);
 }
 
 .home-header-cta:hover {
-  border-color: #2b9b78;
+  border-color: #247b61;
   color: #fff;
-  background: #2b9b78;
+  background: linear-gradient(120deg, #2b9b78, #247b61);
+  box-shadow: 0 10px 22px rgba(43, 139, 103, 0.24);
+}
+
+.home-brand:focus-visible,
+.home-header-cta:focus-visible,
+.home-signin-cta:focus-visible {
+  outline: 3px solid #f1d36d;
+  outline-offset: 3px;
 }
 
 @media (max-width: 560px) {
@@ -186,13 +212,19 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
   }
 
   .home-brand {
-    gap: 0.2rem;
+    gap: 0.45rem;
   }
 
   .home-brand img {
     width: 48px;
     height: 48px;
     flex-basis: 48px;
+    padding: 4px;
+    border-radius: 14px;
+  }
+
+  .home-brand strong {
+    font-size: 1rem;
   }
 
   .home-brand small {
@@ -234,4 +266,5 @@ defineEmits(['home', 'sign-in', 'project-form', 'logout']);
     transition: none;
   }
 }
+
 </style>
