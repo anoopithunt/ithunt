@@ -274,4 +274,28 @@ textarea {
     border-radius: 0 !important;
     box-shadow: none !important;
   }
+
+  body.printing-employee-letter * {
+    visibility: hidden !important;
+  }
+
+  body.printing-employee-letter .employee-letter-print,
+  body.printing-employee-letter .employee-letter-print * {
+    visibility: visible !important;
+  }
+
+  body.printing-employee-letter .employee-letter-print {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    min-height: 10in !important;
+    margin: 0 !important;
+    padding: 0.25in !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

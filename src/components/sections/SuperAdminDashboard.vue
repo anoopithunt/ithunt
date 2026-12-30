@@ -53,6 +53,144 @@
             <strong>{{ selectedEmployee.status === 'inactive' || selectedEmployee.active === false ? 'Inactive' : 'Active' }}</strong>
           </article>
         </div>
+
+        <section class="employee-letters" aria-labelledby="employee-letters-title">
+          <div class="employee-letters-heading">
+            <div>
+              <p class="admin-eyebrow"><span></span> Human resources</p>
+              <h2 id="employee-letters-title">Professional documents</h2>
+              <p>Prepare a letter using this employee’s recorded details. Review it before printing.</p>
+            </div>
+          </div>
+          <div class="employee-letter-actions">
+            <button type="button" class="admin-cancel-button" @click="startEmployeeLetter('experience')">Experience letter</button>
+            <button type="button" class="admin-cancel-button" @click="startEmployeeLetter('relieving')">Relieving letter</button>
+            <button type="button" class="admin-cancel-button" @click="startEmployeeLetter('thank-you')">Thank-you letter</button>
+            <button type="button" class="admin-cancel-button" @click="startEmployeeLetter('joining')">Joining letter</button>
+            <button type="button" class="admin-approve-button" @click="startEmployeeLetter('offer')">Offer letter</button>
+          </div>
+
+          <form v-if="employeeLetterType" class="employee-letter-form" @submit.prevent="prepareEmployeeLetter">
+            <h3>{{ employeeLetterTitle }}</h3>
+            <label>
+              <span>Joining date</span>
+              <input v-model="employeeLetterForm.joiningDate" type="date" required>
+            </label>
+            <label v-if="requiresLastWorkingDate">
+              <span>Last working date</span>
+              <input v-model="employeeLetterForm.lastWorkingDate" type="date" required>
+            </label>
+            <label v-if="['joining', 'offer'].includes(employeeLetterType)">
+              <span>{{ employeeLetterType === 'offer' ? 'Offer compensation and pay basis' : 'Salary at joining (optional)' }}</span>
+              <input v-model.trim="employeeLetterForm.compensation" type="text" :placeholder="employeeLetterType === 'offer' ? 'e.g. ₹30,000 per month' : 'e.g. ₹30,000 per month'" :required="requiresCompensation">
+            </label>
+            <label v-if="employeeLetterType === 'offer'">
+              <span>Work location <small>(optional)</small></span>
+              <input v-model.trim="employeeLetterForm.workLocation" type="text" placeholder="Work location">
+            </label>
+            <label v-if="employeeLetterType === 'offer'">
+              <span>Offer valid until <small>(optional)</small></span>
+              <input v-model="employeeLetterForm.offerValidUntil" type="date">
+            </label>
+            <p v-if="employeeLetterError" class="admin-alert" role="alert">{{ employeeLetterError }}</p>
+            <div class="employee-letter-form-actions">
+              <button class="admin-cancel-button" type="button" @click="closeEmployeeLetter">Cancel</button>
+              <button class="admin-approve-button" type="submit">Preview letter</button>
+            </div>
+          </form>
+
+          <article v-if="showEmployeeLetterPreview" class="employee-letter-print" aria-label="Employee letter preview">
+            <header class="employee-letterhead">
+              <div>
+                <strong>IT HUNT</strong>
+                <span>Employee Relations</span>
+              </div>
+              <span>OFFICIAL DOCUMENT</span>
+            </header>
+            <div class="employee-letter-rule"></div>
+            <p class="employee-letter-date">{{ formatDate(employeeLetterIssuedOn) }}</p>
+            <h2>{{ employeeLetterTitle }}</h2>
+            <p class="employee-letter-recipient">
+              To,<br>
+              <strong>{{ selectedEmployee.name || 'Employee' }}</strong><br>
+              {{ selectedEmployee.email || '' }}
+            </p>
+            <p class="employee-letter-subject"><strong>Subject:</strong> {{ employeeLetterSubject }}</p>
+            <div class="employee-letter-body">
+              <p>Dear {{ selectedEmployee.name || 'Employee' }},</p>
+              <p v-if="employeeLetterType === 'experience'">
+                This is to certify that you were employed with IT HUNT as
+                <strong>{{ selectedEmployee.designation || employeeRoleLabel(selectedEmployee.role) }}</strong>
+                from <strong>{{ formatDate(employeeLetterForm.joiningDate) }}</strong> to
+                <strong>{{ formatDate(employeeLetterForm.lastWorkingDate) }}</strong>.
+                This letter confirms the employment dates and role stated above.
+              </p>
+              <p v-else-if="employeeLetterType === 'relieving'">
+                This letter confirms that you are relieved from your position as
+                <strong>{{ selectedEmployee.designation || employeeRoleLabel(selectedEmployee.role) }}</strong>
+                with IT HUNT effective <strong>{{ formatDate(employeeLetterForm.lastWorkingDate) }}</strong>.
+                We wish you well in your future endeavors.
+              </p>
+              <p v-else-if="employeeLetterType === 'thank-you'">
+                Thank you for your service to IT HUNT as
+                <strong>{{ selectedEmployee.designation || employeeRoleLabel(selectedEmployee.role) }}</strong>.
+                Your employment began on <strong>{{ formatDate(employeeLetterForm.joiningDate) }}</strong>
+                <template v-if="employeeLetterForm.lastWorkingDate">
+                  and concluded on <strong>{{ formatDate(employeeLetterForm.lastWorkingDate) }}</strong>
+                </template>.
+                We appreciate your time with the organization and wish you every success.
+              </p>
+              <p v-else-if="employeeLetterType === 'joining'">
+                We are pleased to confirm your appointment with IT HUNT as
+                <strong>{{ selectedEmployee.designation || employeeRoleLabel(selectedEmployee.role) }}</strong>,
+                effective <strong>{{ formatDate(employeeLetterForm.joiningDate) }}</strong>.
+                <template v-if="employeeLetterForm.compensation">
+                  Your salary at joining is recorded as <strong>{{ employeeLetterForm.compensation }}</strong>.
+                </template>
+                Please retain this letter for your employment records.
+              </p>
+              <template v-else>
+                <p>
+                  We are pleased to offer you the position of
+                  <strong>{{ selectedEmployee.designation || employeeRoleLabel(selectedEmployee.role) }}</strong>
+                  with IT HUNT, with a proposed start date of
+                  <strong>{{ formatDate(employeeLetterForm.joiningDate) }}</strong>.
+                </p>
+                <p>
+                  The offered compensation is <strong>{{ employeeLetterForm.compensation }}</strong>.
+                  <template v-if="employeeLetterForm.workLocation">
+                    Your work location will be <strong>{{ employeeLetterForm.workLocation }}</strong>.
+                  </template>
+                  <template v-if="employeeLetterForm.offerValidUntil">
+                    This offer is valid through <strong>{{ formatDate(employeeLetterForm.offerValidUntil) }}</strong>.
+                  </template>
+                </p>
+                <p>Please indicate acceptance by signing below and returning a copy of this letter.</p>
+              </template>
+              <p v-if="['experience', 'relieving', 'thank-you'].includes(employeeLetterType)">
+                This letter is issued at your request for your records.
+              </p>
+            </div>
+            <footer class="employee-letter-signature">
+              <p>Yours sincerely,</p>
+              <strong>Authorized Signatory</strong>
+              <span>For IT HUNT</span>
+              <div v-if="employeeLetterType === 'offer'" class="employee-letter-acceptance">
+                <span>Employee acceptance</span>
+                <span>Signature: ____________________</span>
+                <span>Date: ____________________</span>
+              </div>
+            </footer>
+            <div class="employee-letter-footer">
+              <span>IT HUNT · Confidential employee correspondence</span>
+              <span>Issued {{ formatDate(employeeLetterIssuedOn) }}</span>
+            </div>
+          </article>
+          <div v-if="showEmployeeLetterPreview" class="employee-letter-print-actions">
+            <button class="admin-cancel-button" type="button" @click="showEmployeeLetterPreview = false">Edit letter details</button>
+            <button class="admin-approve-button" type="button" @click="printEmployeeLetter">Print / Save as PDF</button>
+          </div>
+        </section>
       </section>
     </template>
     <template v-else-if="selectedStudent">
@@ -620,6 +758,12 @@
       </div>
       <div v-else class="employee-list">
         <article v-for="employee in filteredEmployees" :key="employee.id || employee.email" class="employee-record">
+          <button class="employee-view-button" type="button" :aria-label="`Open ${employee.name || employee.email} details`" title="View details" @click="openEmployeeDetails(employee)">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
+              <circle cx="12" cy="12" r="2.7" />
+            </svg>
+          </button>
           <div class="employee-person">
             <span class="applicant-avatar" aria-hidden="true">{{ initials(employee.name || employee.email) }}</span>
             <div>
@@ -640,12 +784,6 @@
             <strong>{{ employee.status === 'inactive' || employee.active === false ? 'Inactive' : 'Active' }}</strong>
           </div>
           <div class="employee-actions">
-            <button class="employee-view-button" type="button" :aria-label="`Open ${employee.name || employee.email} details`" title="View details" @click="openEmployeeDetails(employee)">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
-                <circle cx="12" cy="12" r="2.7" />
-              </svg>
-            </button>
             <button class="student-view-button" type="button" :aria-label="`Edit ${employee.name || employee.email}`" @click="beginEmployeeEdit(employee)">
               Edit
             </button>
@@ -732,7 +870,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import {
   addStudentAttendanceRecord,
   addStudentFeeRecord,
@@ -780,6 +918,10 @@ const employeeError = ref('');
 const employeeSuccess = ref('');
 const employeesError = ref('');
 const selectedEmployee = ref(null);
+const employeeLetterType = ref('');
+const showEmployeeLetterPreview = ref(false);
+const employeeLetterError = ref('');
+const employeeLetterIssuedOn = ref(todayDate());
 const employeeForm = reactive({
   name: '',
   email: '',
@@ -791,6 +933,13 @@ const employeeForm = reactive({
   previousCompany: '',
   joiningSalary: '',
   password: ''
+});
+const employeeLetterForm = reactive({
+  joiningDate: '',
+  lastWorkingDate: '',
+  compensation: '',
+  workLocation: '',
+  offerValidUntil: ''
 });
 const searchQuery = ref('');
 const studentQuery = ref('');
@@ -891,6 +1040,25 @@ const employeeRoleLabel = role => ({
   staff: 'Staff',
   intern: 'Intern'
 }[role] || role || 'Employee');
+
+const employeeLetterTitle = computed(() => ({
+  experience: 'Experience Letter',
+  relieving: 'Relieving Letter',
+  'thank-you': 'Thank-you Letter',
+  joining: 'Joining Letter',
+  offer: 'Offer Letter'
+}[employeeLetterType.value] || 'Employee Letter'));
+const employeeLetterSubject = computed(() => ({
+  experience: 'Employment experience confirmation',
+  relieving: 'Relieving from employment',
+  'thank-you': 'Thank you for your service',
+  joining: 'Confirmation of appointment',
+  offer: 'Offer of employment'
+}[employeeLetterType.value] || 'Employee correspondence'));
+const requiresLastWorkingDate = computed(() =>
+  ['experience', 'relieving'].includes(employeeLetterType.value)
+);
+const requiresCompensation = computed(() => employeeLetterType.value === 'offer');
 
 const studentDetailFields = [
   { label: 'Registration ID', keys: ['registrationNo', 'registrationNumber', 'enrollmentNumber', 'id'] },
@@ -1080,6 +1248,46 @@ const beginEmployeeEdit = employee => {
 
 const openEmployeeDetails = employee => {
   selectedEmployee.value = { ...employee };
+  closeEmployeeLetter();
+};
+
+const startEmployeeLetter = type => {
+  employeeLetterType.value = type;
+  showEmployeeLetterPreview.value = false;
+  employeeLetterError.value = '';
+  employeeLetterIssuedOn.value = todayDate();
+  employeeLetterForm.joiningDate = String(selectedEmployee.value.joiningDate || '').slice(0, 10);
+  employeeLetterForm.lastWorkingDate = String(selectedEmployee.value.lastWorkingDate || '').slice(0, 10);
+  employeeLetterForm.compensation = selectedEmployee.value.joiningSalary || '';
+  employeeLetterForm.workLocation = selectedEmployee.value.workLocation || '';
+  employeeLetterForm.offerValidUntil = '';
+};
+
+const closeEmployeeLetter = () => {
+  employeeLetterType.value = '';
+  showEmployeeLetterPreview.value = false;
+  employeeLetterError.value = '';
+};
+
+const prepareEmployeeLetter = () => {
+  employeeLetterError.value = '';
+  if (
+    requiresLastWorkingDate.value &&
+    employeeLetterForm.joiningDate &&
+    employeeLetterForm.lastWorkingDate < employeeLetterForm.joiningDate
+  ) {
+    employeeLetterError.value = 'Last working date cannot be earlier than the joining date.';
+    return;
+  }
+  showEmployeeLetterPreview.value = true;
+};
+
+const printEmployeeLetter = async () => {
+  await nextTick();
+  const clearPrintMode = () => document.body.classList.remove('printing-employee-letter');
+  document.body.classList.add('printing-employee-letter');
+  window.addEventListener('afterprint', clearPrintMode, { once: true });
+  window.print();
 };
 
 const saveEmployee = async () => {
@@ -1642,6 +1850,7 @@ onMounted(() => {
 }
 
 .employee-record {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 0.8fr;
   gap: 0.8rem;
@@ -1656,6 +1865,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  padding-right: 2.5rem;
 }
 
 .employee-person h3,
@@ -1689,6 +1899,10 @@ onMounted(() => {
 }
 
 .employee-view-button {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 1;
   width: 38px;
   height: 38px;
   padding: 0;
@@ -1797,6 +2011,203 @@ onMounted(() => {
   cursor: pointer;
 }
 
+.employee-letters {
+  margin-top: 1.4rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid #dfeadf;
+  border-radius: 18px;
+  background: #fbfdf8;
+}
+
+.employee-letters-heading h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.3rem;
+}
+
+.employee-letters-heading p:last-child {
+  margin: 0.4rem 0 0;
+  color: #718278;
+  font-size: 0.86rem;
+}
+
+.employee-letter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.employee-letter-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #dfeadf;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.employee-letter-form h3,
+.employee-letter-form > .admin-alert,
+.employee-letter-form-actions {
+  grid-column: 1 / -1;
+}
+
+.employee-letter-form h3 {
+  margin: 0;
+  color: #25473e;
+}
+
+.employee-letter-form label {
+  display: grid;
+  gap: 0.4rem;
+  color: #46665b;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.employee-letter-form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cfe0d2;
+  border-radius: 10px;
+  color: #213a32;
+  background: #fff;
+  font: inherit;
+}
+
+.employee-letter-form-actions,
+.employee-letter-print-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.employee-letter-print {
+  width: min(100%, 210mm);
+  min-height: 260mm;
+  margin: 1.25rem auto 0;
+  padding: 20mm 22mm 18mm;
+  border: 1px solid #dfe6dc;
+  background: #fff;
+  box-shadow: 0 14px 38px rgba(37, 71, 62, 0.1);
+  color: #252c28;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 11pt;
+  line-height: 1.7;
+}
+
+.employee-letterhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-family: Arial, sans-serif;
+}
+
+.employee-letterhead > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.employee-letterhead strong {
+  color: #245c4a;
+  font-size: 20pt;
+  letter-spacing: 0.12em;
+}
+
+.employee-letterhead div span {
+  color: #63746b;
+  font-size: 9pt;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.employee-letterhead > span {
+  color: #63746b;
+  font-size: 8pt;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+}
+
+.employee-letter-rule {
+  height: 2px;
+  margin: 0.75rem 0 1.8rem;
+  background: #7bad8e;
+}
+
+.employee-letter-date {
+  margin: 0 0 1.7rem;
+  text-align: right;
+}
+
+.employee-letter-print > h2 {
+  margin: 0 0 1.6rem;
+  color: #223f34;
+  font-family: Arial, sans-serif;
+  font-size: 15pt;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.employee-letter-recipient {
+  margin: 0 0 1.2rem;
+}
+
+.employee-letter-subject {
+  margin: 0 0 1.3rem;
+}
+
+.employee-letter-body p {
+  margin: 0 0 1rem;
+  text-align: justify;
+}
+
+.employee-letter-signature {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  margin-top: 3rem;
+  font-family: Arial, sans-serif;
+}
+
+.employee-letter-signature p,
+.employee-letter-signature span {
+  margin: 0;
+}
+
+.employee-letter-signature strong {
+  margin-top: 1.8rem;
+}
+
+.employee-letter-acceptance {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid #c7d2c8;
+}
+
+.employee-letter-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  margin-top: 3rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid #d7dfd7;
+  color: #748078;
+  font-family: Arial, sans-serif;
+  font-size: 8pt;
+}
+
+.employee-letter-print-actions {
+  margin-top: 1rem;
+}
+
 @media (max-width: 760px) {
   .admin-tabs {
     width: 100%;
@@ -1817,6 +2228,21 @@ onMounted(() => {
 
   .employee-detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-letter-form {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-letter-form h3,
+  .employee-letter-form > .admin-alert,
+  .employee-letter-form-actions {
+    grid-column: 1;
+  }
+
+  .employee-letter-print {
+    min-height: auto;
+    padding: 1.5rem;
   }
 }
 
