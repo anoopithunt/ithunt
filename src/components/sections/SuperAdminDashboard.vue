@@ -1590,6 +1590,14 @@ onMounted(() => {
 }
 
 @media (max-width: 760px) {
+  .admin-tabs {
+    width: 100%;
+  }
+
+  .admin-tabs button {
+    min-width: 0;
+  }
+
   .employee-form,
   .employee-list {
     grid-template-columns: 1fr;
