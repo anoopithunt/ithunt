@@ -1,9 +1,61 @@
 <template>
   <section
     class="admin-dashboard"
-    :aria-labelledby="selectedStudent ? 'student-detail-title' : 'admin-title'"
+    :aria-labelledby="selectedEmployee ? 'employee-detail-title' : (selectedStudent ? 'student-detail-title' : 'admin-title')"
   >
-    <template v-if="selectedStudent">
+    <template v-if="selectedEmployee">
+      <section class="employee-detail-page" aria-labelledby="employee-detail-title">
+        <button class="detail-back-button" type="button" @click="selectedEmployee = null">
+          <span aria-hidden="true">←</span> Back to employee list
+        </button>
+        <header class="employee-detail-header">
+          <div class="employee-detail-person">
+            <span class="employee-detail-avatar" aria-hidden="true">{{ initials(selectedEmployee.name || selectedEmployee.email) }}</span>
+            <div>
+              <p class="admin-eyebrow"><span></span> Employee profile</p>
+              <h1 id="employee-detail-title">{{ selectedEmployee.name || 'Employee' }}</h1>
+              <p>{{ selectedEmployee.email || 'No email provided' }}</p>
+            </div>
+          </div>
+        </header>
+
+        <div class="employee-detail-grid">
+          <article>
+            <span>Joining date</span>
+            <strong>{{ formatDate(selectedEmployee.joiningDate) }}</strong>
+          </article>
+          <article>
+            <span>Experience</span>
+            <strong>{{ selectedEmployee.experience || '—' }}</strong>
+          </article>
+          <article>
+            <span>Previous company</span>
+            <strong>{{ selectedEmployee.previousCompany || '—' }}</strong>
+          </article>
+          <article>
+            <span>Salary at joining</span>
+            <strong>{{ selectedEmployee.joiningSalary ? formatSalary(selectedEmployee.joiningSalary) : '—' }}</strong>
+          </article>
+          <article>
+            <span>Role</span>
+            <strong>{{ employeeRoleLabel(selectedEmployee.role) }}</strong>
+          </article>
+          <article>
+            <span>Designation</span>
+            <strong>{{ selectedEmployee.designation || '—' }}</strong>
+          </article>
+          <article>
+            <span>Phone</span>
+            <strong>{{ selectedEmployee.phone || '—' }}</strong>
+          </article>
+          <article>
+            <span>Status</span>
+            <strong>{{ selectedEmployee.status === 'inactive' || selectedEmployee.active === false ? 'Inactive' : 'Active' }}</strong>
+          </article>
+        </div>
+      </section>
+    </template>
+    <template v-else-if="selectedStudent">
       <section class="student-detail-page" aria-labelledby="student-detail-title">
         <button class="detail-back-button" type="button" @click="backToStudentList">
           <span aria-hidden="true">←</span> Back to student list
@@ -523,6 +575,22 @@
           <span>Designation</span>
           <input v-model.trim="employeeForm.designation" type="text" placeholder="Job title">
         </label>
+        <label>
+          <span>Joining date</span>
+          <input v-model="employeeForm.joiningDate" type="date">
+        </label>
+        <label>
+          <span>Experience</span>
+          <input v-model.trim="employeeForm.experience" type="text" placeholder="e.g. 3 years">
+        </label>
+        <label>
+          <span>Previous company</span>
+          <input v-model.trim="employeeForm.previousCompany" type="text" placeholder="Previous organization">
+        </label>
+        <label>
+          <span>Salary at joining</span>
+          <input v-model.trim="employeeForm.joiningSalary" type="text" inputmode="decimal" placeholder="e.g. ₹25,000">
+        </label>
         <label v-if="!editingEmployeeId">
           <span>Password <small>(12 to 72 characters)</small></span>
           <input v-model="employeeForm.password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
@@ -572,6 +640,12 @@
             <strong>{{ employee.status === 'inactive' || employee.active === false ? 'Inactive' : 'Active' }}</strong>
           </div>
           <div class="employee-actions">
+            <button class="employee-view-button" type="button" :aria-label="`Open ${employee.name || employee.email} details`" title="View details" @click="openEmployeeDetails(employee)">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z" />
+                <circle cx="12" cy="12" r="2.7" />
+              </svg>
+            </button>
             <button class="student-view-button" type="button" :aria-label="`Edit ${employee.name || employee.email}`" @click="beginEmployeeEdit(employee)">
               Edit
             </button>
@@ -705,12 +779,17 @@ const deletingEmployeeId = ref('');
 const employeeError = ref('');
 const employeeSuccess = ref('');
 const employeesError = ref('');
+const selectedEmployee = ref(null);
 const employeeForm = reactive({
   name: '',
   email: '',
   phone: '',
   role: 'teacher',
   designation: '',
+  joiningDate: '',
+  experience: '',
+  previousCompany: '',
+  joiningSalary: '',
   password: ''
 });
 const searchQuery = ref('');
@@ -894,6 +973,16 @@ const formatDate = value => {
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString();
 };
 
+const formatSalary = value => {
+  const text = String(value || '').trim();
+  if (!text) return '—';
+  if (text.includes('₹')) return text;
+  const numeric = Number(text.replace(/[^0-9.]/g, ''));
+  return Number.isFinite(numeric) && numeric > 0
+    ? `₹${numeric.toLocaleString('en-IN')}`
+    : text;
+};
+
 const loadAdmissions = async () => {
   isLoading.value = true;
   errorMessage.value = '';
@@ -957,6 +1046,10 @@ const resetEmployeeForm = () => {
   employeeForm.phone = '';
   employeeForm.role = 'teacher';
   employeeForm.designation = '';
+  employeeForm.joiningDate = '';
+  employeeForm.experience = '';
+  employeeForm.previousCompany = '';
+  employeeForm.joiningSalary = '';
   employeeForm.password = '';
   editingEmployeeId.value = '';
 };
@@ -975,10 +1068,18 @@ const beginEmployeeEdit = employee => {
   employeeForm.phone = employee.phone || '';
   employeeForm.role = employee.role || 'teacher';
   employeeForm.designation = employee.designation || '';
+  employeeForm.joiningDate = employee.joiningDate || '';
+  employeeForm.experience = employee.experience || '';
+  employeeForm.previousCompany = employee.previousCompany || '';
+  employeeForm.joiningSalary = employee.joiningSalary || '';
   employeeForm.password = '';
   employeeError.value = '';
   employeeSuccess.value = '';
   showEmployeeForm.value = true;
+};
+
+const openEmployeeDetails = employee => {
+  selectedEmployee.value = { ...employee };
 };
 
 const saveEmployee = async () => {
@@ -991,7 +1092,11 @@ const saveEmployee = async () => {
       email: employeeForm.email,
       phone: employeeForm.phone,
       role: employeeForm.role,
-      designation: employeeForm.designation
+      designation: employeeForm.designation,
+      joiningDate: employeeForm.joiningDate,
+      experience: employeeForm.experience,
+      previousCompany: employeeForm.previousCompany,
+      joiningSalary: employeeForm.joiningSalary
     };
     if (editingEmployeeId.value) {
       await updateEmployee(props.session.token, editingEmployeeId.value, details);
@@ -1576,6 +1681,109 @@ onMounted(() => {
   align-items: center;
 }
 
+.employee-view-button,
+.employee-detail-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.employee-view-button {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid #bcd8c5;
+  border-radius: 999px;
+  color: #377a60;
+  background: #f7fbf6;
+  cursor: pointer;
+}
+
+.employee-view-button svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+}
+
+.employee-detail-page {
+  min-height: 520px;
+}
+
+.employee-detail-header {
+  margin-top: 1.25rem;
+  padding: 1.5rem;
+  border: 1px solid #dfeadf;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #fff 0%, #f3f8ed 100%);
+}
+
+.employee-detail-person {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.employee-detail-avatar {
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(135deg, #55b88e, #2f7f64);
+  font-size: 1.25rem;
+  font-weight: 850;
+}
+
+.employee-detail-person h1,
+.employee-detail-person p {
+  margin: 0;
+}
+
+.employee-detail-person h1 {
+  color: #213a32;
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+}
+
+.employee-detail-person > div > p:last-child {
+  margin-top: 0.35rem;
+  color: #71877f;
+}
+
+.employee-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.employee-detail-grid article {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.1rem;
+  border: 1px solid #dfeadf;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.employee-detail-grid span {
+  color: #7a9086;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.employee-detail-grid strong {
+  color: #213a32;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+}
+
 .employee-delete-button {
   min-height: 38px;
   padding: 0.55rem 0.8rem;
@@ -1605,6 +1813,10 @@ onMounted(() => {
 
   .employee-form-actions {
     grid-column: 1;
+  }
+
+  .employee-detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

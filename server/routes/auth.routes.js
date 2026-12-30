@@ -215,6 +215,10 @@ router.get(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
       role: u.role,
       designation: u.designation || '',
       phone: u.phone,
+      joiningDate: u.joiningDate || '',
+      experience: u.experience || '',
+      previousCompany: u.previousCompany || '',
+      joiningSalary: u.joiningSalary || '',
       verified: u.verified,
       createdAt: u.createdAt
     }));
@@ -230,7 +234,7 @@ router.get(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
  */
 router.post(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
   try {
-    const { name, email, password, role, phone, designation, verified } = req.body || {};
+    const { name, email, password, role, phone, designation, verified, joiningDate, experience, previousCompany, joiningSalary } = req.body || {};
     if (
       typeof email !== 'string' ||
       !email.trim() ||
@@ -265,6 +269,10 @@ router.post(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
       role: normalizedRole,
       phone: phone || '',
       designation: designation || '',
+      joiningDate: joiningDate || '',
+      experience: experience || '',
+      previousCompany: previousCompany || '',
+      joiningSalary: joiningSalary || '',
       verified: verified !== false,
       createdAt: new Date().toISOString()
     };
@@ -284,7 +292,7 @@ router.post(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
 router.put(['/users/:id', '/:id'], verifyToken, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    const { role, name, email, phone, status, verified, designation, password } = req.body || {};
+    const { role, name, email, phone, status, verified, designation, password, joiningDate, experience, previousCompany, joiningSalary } = req.body || {};
 
     const updateData = {};
     if (role !== undefined) updateData.role = role;
@@ -294,6 +302,10 @@ router.put(['/users/:id', '/:id'], verifyToken, requireAdmin, async (req, res) =
     if (status !== undefined) updateData.status = status;
     if (verified !== undefined) updateData.verified = verified;
     if (designation !== undefined) updateData.designation = designation;
+    if (joiningDate !== undefined) updateData.joiningDate = joiningDate;
+    if (experience !== undefined) updateData.experience = experience;
+    if (previousCompany !== undefined) updateData.previousCompany = previousCompany;
+    if (joiningSalary !== undefined) updateData.joiningSalary = joiningSalary;
     if (password !== undefined) {
       if (typeof password !== 'string' || password.length < 12 || Buffer.byteLength(password, 'utf8') > 72) {
         return res.status(400).json({ success: false, error: 'Password must be 12 to 72 UTF-8 bytes.' });
