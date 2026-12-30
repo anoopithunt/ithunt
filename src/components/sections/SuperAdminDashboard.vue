@@ -112,9 +112,12 @@
               <div class="employee-letter-preview-scroll">
           <article class="employee-letter-print" aria-label="Employee letter preview">
             <header class="employee-letterhead">
-              <div>
-                <strong>IT HUNT</strong>
-                <span>Employee Relations</span>
+              <div class="employee-letterhead-brand">
+                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="IT HUNT logo" width="56" height="56">
+                <div>
+                  <strong>IT HUNT</strong>
+                  <span>Employee Relations</span>
+                </div>
               </div>
               <span>OFFICIAL DOCUMENT</span>
             </header>
@@ -2206,8 +2209,21 @@ onMounted(() => {
 }
 
 .employee-letterhead > div {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.employee-letterhead-brand > div {
   display: grid;
   gap: 0.15rem;
+}
+
+.employee-letterhead-brand img {
+  width: 56px;
+  height: 56px;
+  flex: 0 0 56px;
+  object-fit: contain;
 }
 
 .employee-letterhead strong {
