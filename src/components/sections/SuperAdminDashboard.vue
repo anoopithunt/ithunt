@@ -99,7 +99,18 @@
             </div>
           </form>
 
-          <article v-if="showEmployeeLetterPreview" class="employee-letter-print" aria-label="Employee letter preview">
+          <Teleport to="body">
+          <div v-if="showEmployeeLetterPreview" class="employee-letter-modal-backdrop" @click.self="showEmployeeLetterPreview = false">
+            <section class="employee-letter-modal" role="dialog" aria-modal="true" aria-labelledby="employee-letter-modal-title" @keydown.esc.stop.prevent="showEmployeeLetterPreview = false">
+              <header class="employee-letter-modal-header">
+                <div>
+                  <p class="admin-eyebrow"><span></span> Document preview</p>
+                  <h2 id="employee-letter-modal-title">{{ employeeLetterTitle }}</h2>
+                </div>
+                <button class="employee-letter-close" type="button" aria-label="Close document preview" autofocus @click="showEmployeeLetterPreview = false">×</button>
+              </header>
+              <div class="employee-letter-preview-scroll">
+          <article class="employee-letter-print" aria-label="Employee letter preview">
             <header class="employee-letterhead">
               <div>
                 <strong>IT HUNT</strong>
@@ -168,7 +179,7 @@
                 <p>Please indicate acceptance by signing below and returning a copy of this letter.</p>
               </template>
               <p v-if="['experience', 'relieving', 'thank-you'].includes(employeeLetterType)">
-                This letter is issued at your request for your records.
+                This letter is provided for your records.
               </p>
             </div>
             <footer class="employee-letter-signature">
@@ -182,14 +193,18 @@
               </div>
             </footer>
             <div class="employee-letter-footer">
-              <span>IT HUNT · Confidential employee correspondence</span>
+              <span>IT HUNT · Employee correspondence</span>
               <span>Issued {{ formatDate(employeeLetterIssuedOn) }}</span>
             </div>
           </article>
-          <div v-if="showEmployeeLetterPreview" class="employee-letter-print-actions">
-            <button class="admin-cancel-button" type="button" @click="showEmployeeLetterPreview = false">Edit letter details</button>
-            <button class="admin-approve-button" type="button" @click="printEmployeeLetter">Print / Save as PDF</button>
+              </div>
+              <footer class="employee-letter-modal-actions">
+                <button class="admin-cancel-button" type="button" @click="showEmployeeLetterPreview = false">Edit letter details</button>
+                <button class="admin-approve-button" type="button" @click="printEmployeeLetter">Print / Save as PDF</button>
+              </footer>
+            </section>
           </div>
+          </Teleport>
         </section>
       </section>
     </template>
@@ -2079,11 +2094,93 @@ onMounted(() => {
   font: inherit;
 }
 
+.admin-dashboard input[type="date"] {
+  accent-color: #2f9d78;
+  color-scheme: light;
+  border-color: #bcd8c5;
+  background-color: #fbfdf8;
+}
+
+.admin-dashboard input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(43%) sepia(22%) saturate(1034%) hue-rotate(105deg) brightness(91%) contrast(88%);
+  opacity: 0.9;
+}
+
+.admin-dashboard input[type="date"]:focus {
+  border-color: #36b78f;
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(54, 183, 143, 0.14);
+}
+
 .employee-letter-form-actions,
-.employee-letter-print-actions {
+.employee-letter-modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 0.65rem;
+}
+
+.employee-letter-modal-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(0.5rem, 3vw, 2rem);
+  background: rgba(18, 38, 31, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.employee-letter-modal {
+  width: min(100%, 980px);
+  max-height: min(94vh, 1050px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d5e5d7;
+  border-radius: 20px;
+  background: #f5f8f2;
+  box-shadow: 0 28px 90px rgba(12, 31, 23, 0.3);
+}
+
+.employee-letter-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #dce8dc;
+  background: #fff;
+}
+
+.employee-letter-modal-header .admin-eyebrow {
+  margin-bottom: 0.25rem;
+  font-size: 0.68rem;
+}
+
+.employee-letter-modal-header h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.2rem;
+}
+
+.employee-letter-close {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid #d4e2d5;
+  border-radius: 50%;
+  color: #42675a;
+  background: #f6faf4;
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.employee-letter-preview-scroll {
+  overflow: auto;
+  padding: clamp(0.65rem, 2.5vw, 1.5rem);
 }
 
 .employee-letter-print {
@@ -2204,8 +2301,10 @@ onMounted(() => {
   font-size: 8pt;
 }
 
-.employee-letter-print-actions {
-  margin-top: 1rem;
+.employee-letter-modal-actions {
+  padding: 0.9rem 1.25rem;
+  border-top: 1px solid #dce8dc;
+  background: #fff;
 }
 
 @media (max-width: 760px) {
