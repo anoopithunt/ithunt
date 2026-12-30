@@ -55,6 +55,36 @@ export async function getStudents(token) {
   return response.students || response.data || [];
 }
 
+export async function getEmployees(token) {
+  const response = await requestJson('/api/auth/users', { token });
+  return (response.users || response.data || []).filter(user =>
+    user.role && user.role !== 'student'
+  );
+}
+
+export function createEmployee(token, details) {
+  return requestJson('/api/auth/users', {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
+export function updateEmployee(token, employeeId, details) {
+  return requestJson(`/api/auth/users/${encodeURIComponent(employeeId)}`, {
+    method: 'PUT',
+    token,
+    data: details
+  });
+}
+
+export function deleteEmployee(token, employeeId) {
+  return requestJson(`/api/auth/users/${encodeURIComponent(employeeId)}`, {
+    method: 'DELETE',
+    token
+  });
+}
+
 export function updateStudent(token, studentId, details) {
   return requestJson(`/api/students/${encodeURIComponent(studentId)}`, {
     method: 'PUT',

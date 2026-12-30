@@ -15,6 +15,7 @@ body,
 html,
 body {
   min-width: 320px;
+  overflow-x: hidden;
 }
 
 body {
@@ -30,6 +31,206 @@ body {
   min-height: 100vh;
   min-width: 0;
   width: 100%;
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+  max-width: 100%;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 1024px) {
+  .home-header {
+    padding-inline: 1.25rem !important;
+  }
+
+  .nielit-container {
+    width: 100%;
+  }
+
+  .dashboard-summary,
+  .admin-overview {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-overview {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .nielit-project-section {
+    padding-top: 88px !important;
+  }
+
+  .nielit-project-section::before {
+    width: 100% !important;
+  }
+
+  .nielit-container {
+    max-width: 100%;
+  }
+
+  .nielit-steps-pill-strip {
+    overflow-x: auto;
+    justify-content: flex-start;
+    border-radius: 16px;
+    scrollbar-width: thin;
+  }
+
+  .step-pill {
+    flex: 0 0 auto;
+  }
+
+  .step-divider {
+    flex: 0 0 12px;
+  }
+
+  .dashboard-summary,
+  .fee-summary-grid,
+  .application-details,
+  .student-fee-details,
+  .student-detail-grid,
+  .student-edit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .admin-overview {
+    width: 100%;
+  }
+
+  .admin-overview div {
+    flex: 1 1 120px;
+  }
+
+  .student-record {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .student-record-heading {
+    grid-column: 1 / -1;
+  }
+
+  .fee-receipt-card,
+  .fee-receipt-shell {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-header {
+    gap: 0.5rem !important;
+    padding-inline: 0.75rem !important;
+  }
+
+  .home-brand {
+    min-width: 0;
+  }
+
+  .home-brand strong {
+    white-space: nowrap;
+  }
+
+  .home-header-actions {
+    min-width: 0;
+  }
+
+  .dashboard,
+  .admin-dashboard {
+    width: min(calc(100% - 1.5rem), 1120px) !important;
+  }
+
+  .dashboard-summary,
+  .fee-summary-grid,
+  .application-details,
+  .student-fee-details,
+  .student-detail-grid,
+  .student-edit-grid,
+  .student-record {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .admin-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-overview div {
+    min-width: 0;
+  }
+
+  .application-header,
+  .dashboard-record-header,
+  .fee-record-heading,
+  .student-detail-header {
+    min-width: 0;
+  }
+
+  .applicant-heading,
+  .fee-record-heading h3,
+  .dashboard-record-header h2,
+  .admin-panel-header h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .nielit-project-section {
+    padding-inline: 0.75rem !important;
+  }
+
+  .nielit-steps-pill-strip {
+    width: calc(100vw - 1.5rem) !important;
+  }
+
+  .form-section-header,
+  .modal-actions-bar {
+    width: 100%;
+  }
+
+  .modal-actions-bar {
+    flex-wrap: wrap;
+  }
+
+  .modal-actions-bar button {
+    flex: 1 1 140px;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-header {
+    padding-inline: 0.5rem !important;
+  }
+
+  .home-header-cta,
+  .home-signin-cta {
+    min-height: 38px;
+  }
+
+  .nielit-project-section {
+    padding-inline: 0.5rem !important;
+  }
+
+  .nielit-steps-pill-strip {
+    width: calc(100vw - 1rem) !important;
+  }
 }
 
 .home-eyebrow {

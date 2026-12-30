@@ -448,6 +448,108 @@
       </div>
     </section>
 
+    <section class="admin-panel employee-directory" aria-labelledby="employee-list-title">
+      <header class="admin-panel-header">
+        <div>
+          <h2 id="employee-list-title">Employee access</h2>
+          <p>Create and manage staff accounts for the IT HUNT team.</p>
+        </div>
+        <button class="admin-approve-button" type="button" @click="toggleEmployeeForm">
+          {{ showEmployeeForm ? 'Close form' : 'Add employee' }}
+        </button>
+      </header>
+
+      <form v-if="showEmployeeForm" class="employee-form" @submit.prevent="saveEmployee">
+        <label>
+          <span>Full name</span>
+          <input v-model.trim="employeeForm.name" type="text" autocomplete="name" placeholder="Employee name" required>
+        </label>
+        <label>
+          <span>Email address</span>
+          <input v-model.trim="employeeForm.email" type="email" autocomplete="email" placeholder="employee@ithunt.com" required>
+        </label>
+        <label>
+          <span>Phone</span>
+          <input v-model.trim="employeeForm.phone" type="tel" autocomplete="tel" placeholder="Mobile number">
+        </label>
+        <label>
+          <span>Role</span>
+          <select v-model="employeeForm.role" required>
+            <option value="teacher">Teacher</option>
+            <option value="faculty">Faculty</option>
+            <option value="tech-lead">Tech Lead</option>
+            <option value="developer">Developer</option>
+            <option value="senior-developer">Senior Developer</option>
+            <option value="accountant">Accountant</option>
+            <option value="staff">Staff</option>
+            <option value="intern">Intern</option>
+            <option value="admin">Admin</option>
+          </select>
+        </label>
+        <label>
+          <span>Designation</span>
+          <input v-model.trim="employeeForm.designation" type="text" placeholder="Job title">
+        </label>
+        <label v-if="!editingEmployeeId">
+          <span>Password <small>(12 to 72 characters)</small></span>
+          <input v-model="employeeForm.password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+        </label>
+        <div class="employee-form-actions">
+          <button class="admin-cancel-button" type="button" :disabled="isSavingEmployee" @click="toggleEmployeeForm">Cancel</button>
+          <button class="admin-approve-button" type="submit" :disabled="isSavingEmployee">
+            {{ isSavingEmployee ? 'Saving…' : (editingEmployeeId ? 'Update employee' : 'Create employee') }}
+          </button>
+        </div>
+        <p v-if="employeeError" class="admin-alert" role="alert">{{ employeeError }}</p>
+        <p v-if="employeeSuccess" class="admin-success" role="status">{{ employeeSuccess }}</p>
+      </form>
+
+      <p v-if="employeesError" class="admin-alert" role="alert">
+        {{ employeesError }}
+        <button type="button" @click="loadEmployees">Retry</button>
+      </p>
+      <div v-if="isLoadingEmployees" class="admin-loading" role="status">
+        <span class="admin-spinner" aria-hidden="true"></span>
+        Loading employees…
+      </div>
+      <div v-else-if="filteredEmployees.length === 0" class="admin-empty">
+        <span aria-hidden="true">◎</span>
+        <h3>No employee accounts yet</h3>
+        <p>Add a staff member to give them secure portal access.</p>
+      </div>
+      <div v-else class="employee-list">
+        <article v-for="employee in filteredEmployees" :key="employee.id || employee.email" class="employee-record">
+          <div class="employee-person">
+            <span class="applicant-avatar" aria-hidden="true">{{ initials(employee.name || employee.email) }}</span>
+            <div>
+              <h3>{{ employee.name || 'Employee' }}</h3>
+              <p>{{ employee.email }}</p>
+            </div>
+          </div>
+          <div class="student-record-detail">
+            <span>Role</span>
+            <strong>{{ employeeRoleLabel(employee.role) }}</strong>
+          </div>
+          <div class="student-record-detail">
+            <span>Designation</span>
+            <strong>{{ employee.designation || '—' }}</strong>
+          </div>
+          <div class="student-record-detail">
+            <span>Status</span>
+            <strong>{{ employee.status === 'inactive' || employee.active === false ? 'Inactive' : 'Active' }}</strong>
+          </div>
+          <div class="employee-actions">
+            <button class="student-view-button" type="button" :aria-label="`Edit ${employee.name || employee.email}`" @click="beginEmployeeEdit(employee)">
+              Edit
+            </button>
+            <button class="employee-delete-button" type="button" :disabled="deletingEmployeeId === (employee.id || employee.email)" @click="removeEmployee(employee)">
+              {{ deletingEmployeeId === (employee.id || employee.email) ? 'Removing…' : 'Remove' }}
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
     <section class="admin-panel student-directory" aria-labelledby="student-list-title">
       <header class="admin-panel-header">
         <div>
@@ -528,12 +630,16 @@ import {
   addStudentAttendanceRecord,
   addStudentFeeRecord,
   approveAdmission,
+  createEmployee,
+  deleteEmployee,
   getAdmissions,
+  getEmployees,
   getStudents,
   getStudentRecords,
   setStudentActive,
   updateStudentTotalFee,
-  updateStudent
+  updateStudent,
+  updateEmployee
 } from '../../utils/authApi.js';
 
 const props = defineProps({
@@ -556,6 +662,23 @@ const admissions = ref([]);
 const isLoading = ref(true);
 const students = ref([]);
 const isLoadingStudents = ref(true);
+const employees = ref([]);
+const isLoadingEmployees = ref(true);
+const showEmployeeForm = ref(false);
+const isSavingEmployee = ref(false);
+const editingEmployeeId = ref('');
+const deletingEmployeeId = ref('');
+const employeeError = ref('');
+const employeeSuccess = ref('');
+const employeesError = ref('');
+const employeeForm = reactive({
+  name: '',
+  email: '',
+  phone: '',
+  role: 'teacher',
+  designation: '',
+  password: ''
+});
 const searchQuery = ref('');
 const studentQuery = ref('');
 const selectedStudent = ref(null);
@@ -637,6 +760,21 @@ const filteredStudents = computed(() => {
     student.id
   ].some(value => String(value || '').toLowerCase().includes(query)));
 });
+
+const filteredEmployees = computed(() => employees.value);
+
+const employeeRoleLabel = role => ({
+  admin: 'Admin',
+  superadmin: 'SuperAdmin',
+  teacher: 'Teacher',
+  faculty: 'Faculty',
+  'tech-lead': 'Tech Lead',
+  developer: 'Developer',
+  'senior-developer': 'Senior Developer',
+  accountant: 'Accountant',
+  staff: 'Staff',
+  intern: 'Intern'
+}[role] || role || 'Employee');
 
 const studentDetailFields = [
   { label: 'Registration ID', keys: ['registrationNo', 'registrationNumber', 'enrollmentNumber', 'id'] },
@@ -757,6 +895,104 @@ const loadStudents = async () => {
     studentsError.value = error.message || 'Could not load the student list.';
   } finally {
     isLoadingStudents.value = false;
+  }
+};
+
+const loadEmployees = async () => {
+  isLoadingEmployees.value = true;
+  employeesError.value = '';
+  try {
+    employees.value = await getEmployees(props.session.token);
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeesError.value = error.message || 'Could not load employee accounts.';
+  } finally {
+    isLoadingEmployees.value = false;
+  }
+};
+
+const resetEmployeeForm = () => {
+  employeeForm.name = '';
+  employeeForm.email = '';
+  employeeForm.phone = '';
+  employeeForm.role = 'teacher';
+  employeeForm.designation = '';
+  employeeForm.password = '';
+  editingEmployeeId.value = '';
+};
+
+const toggleEmployeeForm = () => {
+  showEmployeeForm.value = !showEmployeeForm.value;
+  employeeError.value = '';
+  employeeSuccess.value = '';
+  if (!showEmployeeForm.value) resetEmployeeForm();
+};
+
+const beginEmployeeEdit = employee => {
+  editingEmployeeId.value = employee.id || employee.email;
+  employeeForm.name = employee.name || '';
+  employeeForm.email = employee.email || '';
+  employeeForm.phone = employee.phone || '';
+  employeeForm.role = employee.role || 'teacher';
+  employeeForm.designation = employee.designation || '';
+  employeeForm.password = '';
+  employeeError.value = '';
+  employeeSuccess.value = '';
+  showEmployeeForm.value = true;
+};
+
+const saveEmployee = async () => {
+  isSavingEmployee.value = true;
+  employeeError.value = '';
+  employeeSuccess.value = '';
+  try {
+    const details = {
+      name: employeeForm.name,
+      email: employeeForm.email,
+      phone: employeeForm.phone,
+      role: employeeForm.role,
+      designation: employeeForm.designation
+    };
+    if (editingEmployeeId.value) {
+      await updateEmployee(props.session.token, editingEmployeeId.value, details);
+      employeeSuccess.value = 'Employee account updated.';
+    } else {
+      await createEmployee(props.session.token, { ...details, password: employeeForm.password });
+      employeeSuccess.value = 'Employee account created.';
+    }
+    await loadEmployees();
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeError.value = error.message || 'Could not save the employee account.';
+  } finally {
+    isSavingEmployee.value = false;
+  }
+};
+
+const removeEmployee = async employee => {
+  const id = employee.id || employee.email;
+  if (!id || !window.confirm(`Remove ${employee.name || employee.email} from employee access?`)) return;
+  deletingEmployeeId.value = id;
+  employeeError.value = '';
+  employeeSuccess.value = '';
+  try {
+    await deleteEmployee(props.session.token, id);
+    employeeSuccess.value = 'Employee account removed.';
+    await loadEmployees();
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeError.value = error.message || 'Could not remove the employee account.';
+  } finally {
+    deletingEmployeeId.value = '';
   }
 };
 
@@ -1088,6 +1324,7 @@ const approve = async admission => {
 onMounted(() => {
   loadAdmissions();
   loadStudents();
+  loadEmployees();
 });
 </script>
 
@@ -1161,6 +1398,119 @@ onMounted(() => {
 .admin-overview span {
   color: #718278;
   font-size: 0.75rem;
+}
+
+.employee-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  padding: 1.25rem;
+  border-bottom: 1px solid #e4eee5;
+  background: #fbfdf8;
+}
+
+.employee-form label {
+  display: grid;
+  gap: 0.45rem;
+  color: #46665b;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.employee-form input,
+.employee-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #cfe0d2;
+  border-radius: 10px;
+  color: #213a32;
+  background: #fff;
+  font: inherit;
+}
+
+.employee-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.employee-form > .admin-alert,
+.employee-form > .admin-success {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.employee-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  padding: 1.25rem;
+}
+
+.employee-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 0.8fr;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid #dfeadf;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.employee-person {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.employee-person h3,
+.employee-person p {
+  margin: 0;
+}
+
+.employee-person h3 {
+  color: #213a32;
+  font-size: 0.95rem;
+}
+
+.employee-person p {
+  color: #71877f;
+  font-size: 0.78rem;
+}
+
+.employee-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.employee-delete-button {
+  min-height: 38px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #e4bcbc;
+  border-radius: 999px;
+  color: #9a4141;
+  background: #fffafa;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .employee-form,
+  .employee-list {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-form-actions {
+    grid-column: 1;
+  }
 }
 
 .admin-panel {

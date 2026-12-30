@@ -248,12 +248,21 @@ router.post(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
       return res.status(400).json({ success: false, error: 'An account with this email already exists.' });
     }
 
+    const allowedRoles = new Set([
+      'admin', 'superadmin', 'teacher', 'faculty', 'tech-lead', 'developer',
+      'senior-developer', 'intern', 'staff', 'accountant'
+    ]);
+    const normalizedRole = typeof role === 'string' ? role.trim().toLowerCase() : '';
+    if (!allowedRoles.has(normalizedRole) || normalizedRole === 'student') {
+      return res.status(400).json({ success: false, error: 'A valid employee role is required.' });
+    }
+
     const newUser = {
       id: `USR-${Date.now()}`,
       name: (name || 'Staff Member').trim(),
       email: normEmail,
-      password,
-      role: role || 'teacher',
+      password: await bcrypt.hash(password, 12),
+      role: normalizedRole,
       phone: phone || '',
       designation: designation || '',
       verified: verified !== false,
@@ -261,7 +270,8 @@ router.post(['/users', '/'], verifyToken, requireAdmin, async (req, res) => {
     };
 
     const created = await dbAdapter.create('users', newUser);
-    res.json({ success: true, message: 'User account created successfully.', data: created });
+    const { password: _password, ...safeCreated } = created || newUser;
+    res.json({ success: true, message: 'Employee account created successfully.', data: safeCreated });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }
@@ -314,7 +324,18 @@ router.put(['/users/:id', '/:id'], verifyToken, requireAdmin, async (req, res) =
 router.delete(['/users/:id', '/:id'], verifyToken, requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    await dbAdapter.delete('users', id);
+    const allUsers = await dbAdapter.find('users');
+    const user = allUsers.find(u =>
+      u.id === id || u._id === id || u.email?.toLowerCase() === String(id).toLowerCase()
+    );
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'Employee account not found.' });
+    }
+    if (user.role === 'superadmin' && String(req.user?.role || '').toLowerCase() === 'superadmin') {
+      // SuperAdmin accounts are protected from accidental removal through the employee section.
+      return res.status(403).json({ success: false, message: 'SuperAdmin accounts cannot be removed here.' });
+    }
+    await dbAdapter.delete('users', user.id || user._id);
     res.json({ success: true, message: `User ${id} removed successfully.` });
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });

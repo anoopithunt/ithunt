@@ -74,7 +74,10 @@
     </section>
 
     <footer class="home-footer">
-      <span>IT HUNT <span aria-hidden="true">·</span> Digital products. Engineered for impact.</span>
+      <div class="home-footer-company">
+        <strong>IT HUNT LLP</strong>
+        <span>LLPIN 21edd222 <span aria-hidden="true">·</span> Digital products. Engineered for impact.</span>
+      </div>
       <a href="tel:+919795771806">Call +91 97957 71806</a>
     </footer>
   </div>
@@ -426,6 +429,23 @@
   color: #2b765e;
   font-weight: 700;
   text-decoration: none;
+}
+
+.home-footer-company {
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.home-footer-company strong {
+  color: #2e4b40;
+  font-size: 0.84rem;
+  letter-spacing: 0.02em;
+}
+
+.home-footer-company > span {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 @keyframes home-rise-in {
