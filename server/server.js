@@ -9,6 +9,7 @@ import mongoose from 'mongoose';
 
 import { connectMongo, isMongoConnected, getMongoDbName, isAtlas, getLastMongoError, getActiveMaskedUri } from './config/db.js';
 import authRoutes from './routes/auth.routes.js';
+import employeeWorkforceRoutes from './routes/employee-workforce.routes.js';
 import admissionsRoutes from './routes/admissions.routes.js';
 import studentsRoutes from './routes/students.routes.js';
 import nielitRoutes from './routes/nielit.routes.js';
@@ -119,6 +120,7 @@ app.use('/api', async (req, res, next) => {
 
 app.use('/api', optionalAuth, enforceRoleSectionPermission);
 app.use('/api/auth', authRoutes);
+app.use('/api/employee-workforce', employeeWorkforceRoutes);
 app.use('/api/admissions', admissionsRoutes);
 app.use('/api/students', studentsRoutes);
 app.use(['/api/nielit-projects', '/api/nielit'], nielitRoutes);

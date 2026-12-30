@@ -35,11 +35,16 @@
         @session-expired="logout"
       />
       <UserDashboard
-        v-else-if="authSession"
+        v-else-if="authSession?.user?.role === 'student'"
         :session="authSession"
         @profile-updated="handleProfileUpdated"
         @session-expired="logout"
         @open-project-form="showProjectForm = true"
+      />
+      <EmployeeDashboard
+        v-else-if="authSession"
+        :session="authSession"
+        @session-expired="logout"
       />
       <HomePage v-else @project-form="showProjectForm = true" />
     </template>
@@ -61,6 +66,7 @@ import HomePage from './components/sections/HomePage.vue';
 import NielitProjectSection from './components/sections/NielitProjectSection.vue';
 import SuperAdminDashboard from './components/sections/SuperAdminDashboard.vue';
 import UserDashboard from './components/sections/UserDashboard.vue';
+import EmployeeDashboard from './components/sections/EmployeeDashboard.vue';
 import NielitPdfPreviewModal from './components/modals/NielitPdfPreviewModal.vue';
 import { clearAuthSession, getStoredAuthSession, saveAuthSession } from './utils/authApi.js';
 import { saveNielitProject } from './utils/nielitApiClient.js';

@@ -58,7 +58,7 @@ export async function getStudents(token) {
 export async function getEmployees(token) {
   const response = await requestJson('/api/auth/users', { token });
   return (response.users || response.data || []).filter(user =>
-    user.role && user.role !== 'student'
+    user.role && user.role !== 'student' && user.role !== 'superadmin'
   );
 }
 
@@ -82,6 +82,69 @@ export function deleteEmployee(token, employeeId) {
   return requestJson(`/api/auth/users/${encodeURIComponent(employeeId)}`, {
     method: 'DELETE',
     token
+  });
+}
+
+export async function getEmployeeTermsPolicy(token) {
+  const response = await requestJson('/api/employee-workforce/terms', { token });
+  return response.data;
+}
+
+export async function saveEmployeeTermsPolicy(token, text) {
+  return requestJson('/api/employee-workforce/terms', {
+    method: 'PUT',
+    token,
+    data: { text }
+  });
+}
+
+export async function approveEmployeeTermsPolicy(token) {
+  return requestJson('/api/employee-workforce/terms/approve', {
+    method: 'POST',
+    token,
+    data: {}
+  });
+}
+
+export async function getEmployeeWorkforce(token, employeeId) {
+  const response = await requestJson(`/api/employee-workforce/${encodeURIComponent(employeeId)}`, { token });
+  return response.data;
+}
+
+export function addEmployeeSalaryCredit(token, employeeId, details) {
+  return requestJson(`/api/employee-workforce/${encodeURIComponent(employeeId)}/salary-credits`, {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
+export function addEmployeeLeaveRecord(token, employeeId, details) {
+  return requestJson(`/api/employee-workforce/${encodeURIComponent(employeeId)}/leave-records`, {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
+export function addEmployeePointRecord(token, employeeId, details) {
+  return requestJson(`/api/employee-workforce/${encodeURIComponent(employeeId)}/point-records`, {
+    method: 'POST',
+    token,
+    data: details
+  });
+}
+
+export async function getOwnEmployeeWorkforce(token) {
+  const response = await requestJson('/api/employee-workforce/me', { token });
+  return response.data;
+}
+
+export function acknowledgeEmployeeTerms(token, version) {
+  return requestJson('/api/employee-workforce/me/terms-acceptance', {
+    method: 'POST',
+    token,
+    data: { version, acknowledged: true }
   });
 }
 

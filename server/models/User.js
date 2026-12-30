@@ -1,6 +1,38 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
+const SalaryCreditSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  period: { type: String, required: true },
+  creditDate: { type: String, required: true },
+  amount: { type: Number, required: true, min: 0 },
+  note: { type: String, default: '' },
+  recordedBy: { type: String, default: '' },
+  createdAt: { type: String, required: true }
+}, { _id: false });
+
+const EmployeeLeaveSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  type: { type: String, enum: ['earned', 'casual', 'sick', 'unpaid', 'other'], required: true },
+  startDate: { type: String, required: true },
+  days: { type: Number, required: true, min: 0 },
+  status: { type: String, enum: ['pending', 'approved'], required: true },
+  note: { type: String, default: '' },
+  recordedBy: { type: String, default: '' },
+  createdAt: { type: String, required: true }
+}, { _id: false });
+
+const EmployeePointSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  type: { type: String, enum: ['merit', 'demerit'], required: true },
+  category: { type: String, required: true },
+  points: { type: Number, required: true, min: 0 },
+  date: { type: String, required: true },
+  note: { type: String, required: true },
+  recordedBy: { type: String, default: '' },
+  createdAt: { type: String, required: true }
+}, { _id: false });
+
 const UserSchema = new mongoose.Schema({
   userId: { type: String, unique: true, sparse: true },
   name: { type: String, required: true },
@@ -31,6 +63,11 @@ const UserSchema = new mongoose.Schema({
   experience: { type: String, default: '' },
   previousCompany: { type: String, default: '' },
   joiningSalary: { type: String, default: '' },
+  salaryCredits: { type: [SalaryCreditSchema], default: [] },
+  leaveRecords: { type: [EmployeeLeaveSchema], default: [] },
+  meritDemeritRecords: { type: [EmployeePointSchema], default: [] },
+  employmentTermsVersion: { type: String, default: '' },
+  employmentTermsAcceptedAt: { type: String, default: '' },
   course: { type: String, default: '' },
   registrationNo: { type: String, default: '' },
   verified: { type: Boolean, default: true },

@@ -54,6 +54,198 @@
           </article>
         </div>
 
+        <section class="employee-workforce-admin" aria-labelledby="employee-workforce-admin-title">
+          <header class="employee-workforce-admin-header">
+            <div>
+              <p class="admin-eyebrow"><span></span> Confidential HR records</p>
+              <h2 id="employee-workforce-admin-title">Pay, leave and review points</h2>
+              <p>These manual records are visible to HR and this employee only.</p>
+            </div>
+            <span :class="['employee-terms-status', employeeWorkforce?.termsAccepted ? 'is-accepted' : 'is-pending']">
+              {{ employeeWorkforce?.termsAccepted ? `Terms v${employeeWorkforce.termsVersion} acknowledged` : 'Terms acknowledgement pending' }}
+            </span>
+          </header>
+
+          <p v-if="employeeWorkforceError" class="admin-alert" role="alert">
+            {{ employeeWorkforceError }}
+            <button type="button" @click="loadEmployeeWorkforce(selectedEmployee)">Retry</button>
+          </p>
+          <div v-if="isLoadingEmployeeWorkforce" class="admin-loading" role="status">Loading HR records…</div>
+          <template v-else-if="employeeWorkforce">
+            <div class="employee-workforce-admin-summary">
+              <article>
+                <span>Salary credited this year</span>
+                <strong>{{ formatEmployeeCurrency(employeeWorkforce.summary.salaryCreditedThisYear) }}</strong>
+                <small>{{ employeeWorkforce.summary.salaryCreditCountThisYear }} credit record(s)</small>
+              </article>
+              <article>
+                <span>Leave taken</span>
+                <strong>{{ formatWorkforceDays(employeeWorkforce.summary.approvedLeaveDaysTaken) }} days</strong>
+                <small>Approved leave, all types</small>
+              </article>
+              <article>
+                <span>Earned leave available</span>
+                <strong>{{ formatWorkforceDays(employeeWorkforce.summary.earnedLeaveAvailable) }} days</strong>
+                <small>{{ formatWorkforceDays(employeeWorkforce.summary.earnedLeaveAccrued) }} accrued − {{ formatWorkforceDays(employeeWorkforce.summary.earnedLeaveUsed) }} taken − {{ formatWorkforceDays(employeeWorkforce.summary.earnedLeaveReserved) }} scheduled</small>
+              </article>
+              <article>
+                <span>Merit / demerit · 12 months</span>
+                <strong>{{ formatWorkforcePoints(employeeWorkforce.summary.meritPoints) }} / {{ formatWorkforcePoints(employeeWorkforce.summary.demeritPoints) }}</strong>
+                <small>Net {{ formatWorkforcePoints(employeeWorkforce.summary.netPoints) }} points</small>
+              </article>
+            </div>
+
+            <p v-if="employeeWorkforceActionError" class="admin-alert" role="alert">{{ employeeWorkforceActionError }}</p>
+            <p v-if="employeeWorkforceActionSuccess" class="admin-success" role="status">{{ employeeWorkforceActionSuccess }}</p>
+
+            <div class="employee-workforce-entry-grid">
+              <form class="employee-workforce-entry-form" @submit.prevent="recordSalaryCredit">
+                <h3>Record salary credit</h3>
+                <label>
+                  <span>Pay month</span>
+                  <input v-model="salaryCreditForm.period" type="month" required>
+                </label>
+                <label>
+                  <span>Credit date</span>
+                  <input v-model="salaryCreditForm.creditDate" type="date" required @change="salaryCreditForm.period = salaryCreditForm.creditDate.slice(0, 7)">
+                </label>
+                <label>
+                  <span>Amount credited (₹)</span>
+                  <input v-model="salaryCreditForm.amount" type="number" min="0.01" step="0.01" required>
+                </label>
+                <label>
+                  <span>Note <small>(optional)</small></span>
+                  <input v-model.trim="salaryCreditForm.note" maxlength="500">
+                </label>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingWorkforceRecord">
+                  {{ isSavingWorkforceRecord ? 'Saving…' : 'Add salary record' }}
+                </button>
+              </form>
+
+              <form class="employee-workforce-entry-form" @submit.prevent="recordEmployeeLeave">
+                <h3>Record leave</h3>
+                <label>
+                  <span>Leave category</span>
+                  <select v-model="leaveRecordForm.type" required>
+                    <option value="earned">Earned leave (EL)</option>
+                    <option value="casual">Casual leave</option>
+                    <option value="sick">Sick leave</option>
+                    <option value="unpaid">Unpaid leave</option>
+                    <option value="other">Other</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Start date</span>
+                  <input v-model="leaveRecordForm.startDate" type="date" required>
+                </label>
+                <label>
+                  <span>Days</span>
+                  <input v-model="leaveRecordForm.days" type="number" min="0.25" max="365" step="0.25" required>
+                </label>
+                <label>
+                  <span>Status</span>
+                  <select v-model="leaveRecordForm.status" required>
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Note <small>(optional)</small></span>
+                  <input v-model.trim="leaveRecordForm.note" maxlength="500">
+                </label>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingWorkforceRecord">
+                  {{ isSavingWorkforceRecord ? 'Saving…' : 'Add leave record' }}
+                </button>
+              </form>
+
+              <form class="employee-workforce-entry-form" @submit.prevent="recordEmployeePoints">
+                <h3>Record merit / demerit</h3>
+                <label>
+                  <span>Point type</span>
+                  <select v-model="pointRecordForm.type" required>
+                    <option value="merit">Merit</option>
+                    <option value="demerit">Demerit</option>
+                  </select>
+                </label>
+                <label v-if="pointRecordForm.type === 'merit'">
+                  <span>Merit category</span>
+                  <select v-model="pointRecordForm.category" required>
+                    <option v-for="item in employeeWorkforce.policy.meritRubric" :key="item.category" :value="item.category">
+                      {{ item.category }} (max {{ item.maximum }})
+                    </option>
+                  </select>
+                </label>
+                <label v-else>
+                  <span>Demerit category</span>
+                  <input v-model.trim="pointRecordForm.category" maxlength="120" required>
+                </label>
+                <label>
+                  <span>Date</span>
+                  <input v-model="pointRecordForm.date" type="date" required>
+                </label>
+                <label>
+                  <span>Points</span>
+                  <input v-model="pointRecordForm.points" type="number" min="0.01" max="25" step="0.01" required>
+                </label>
+                <label>
+                  <span>Documented reason</span>
+                  <input v-model.trim="pointRecordForm.note" maxlength="500" required>
+                </label>
+                <button class="admin-approve-button" type="submit" :disabled="isSavingWorkforceRecord">
+                  {{ isSavingWorkforceRecord ? 'Saving…' : 'Add points' }}
+                </button>
+              </form>
+            </div>
+
+            <div class="employee-workforce-record-grid">
+              <section>
+                <h3>Recent salary credits</h3>
+                <ul v-if="employeeWorkforce.salaryCredits.length">
+                  <li v-for="credit in employeeWorkforce.salaryCredits.slice(0, 6)" :key="credit.id">
+                    <span>{{ formatWorkforcePeriod(credit.period) }} · {{ formatDate(credit.creditDate) }}</span>
+                    <strong>{{ formatEmployeeCurrency(credit.amount) }}</strong>
+                  </li>
+                </ul>
+                <p v-else>No salary credits recorded.</p>
+              </section>
+              <section>
+                <h3>Recent leave</h3>
+                <ul v-if="employeeWorkforce.leaveRecords.length">
+                  <li v-for="leave in employeeWorkforce.leaveRecords.slice(0, 6)" :key="leave.id">
+                    <span>{{ leave.type.toUpperCase() }} · {{ formatDate(leave.startDate) }} · {{ formatWorkforceDays(leave.days) }} days ({{ leave.status }})</span>
+                    <strong v-if="leave.type === 'earned' && leave.status === 'approved'">EL</strong>
+                  </li>
+                </ul>
+                <p v-else>No leave recorded.</p>
+              </section>
+              <section>
+                <h3>Recent point entries</h3>
+                <ul v-if="employeeWorkforce.meritDemeritRecords.length">
+                  <li v-for="entry in employeeWorkforce.meritDemeritRecords.slice(0, 6)" :key="entry.id">
+                    <span>{{ entry.type }} · {{ entry.category }} · {{ formatDate(entry.date) }}</span>
+                    <strong>{{ entry.type === 'demerit' ? '−' : '+' }}{{ formatWorkforcePoints(entry.points) }}</strong>
+                  </li>
+                </ul>
+                <p v-else>No merit or demerit points recorded.</p>
+              </section>
+            </div>
+
+            <section class="employee-workforce-formula">
+              <h3>Draft scoring formula · human review only</h3>
+              <p v-for="item in employeeWorkforce.policy.meritRubric" :key="item.category">
+                {{ item.category }}: 0–{{ item.maximum }} merit points per quarter.
+              </p>
+              <p v-for="rule in employeeWorkforce.policy.demeritGuidance" :key="rule">{{ rule }}</p>
+              <p>
+                Net score = merit − demerit points over the rolling 12 months.
+                {{ employeeWorkforce.policy.promotionReviewThreshold }}+ points may prompt a promotion review;
+                {{ employeeWorkforce.policy.incrementReviewThreshold }}+ may prompt an increment review.
+                Scores never change pay or promotion automatically.
+              </p>
+            </section>
+          </template>
+        </section>
+
         <section class="employee-letters" aria-labelledby="employee-letters-title">
           <div class="employee-letters-heading">
             <div>
@@ -700,6 +892,36 @@
         </button>
       </header>
 
+      <section class="employee-terms-editor" aria-labelledby="employee-terms-editor-title">
+        <div class="employee-terms-editor-header">
+          <div>
+            <p class="admin-eyebrow"><span></span> Required onboarding policy</p>
+            <h3 id="employee-terms-editor-title">Employment terms for every employee</h3>
+            <p>Edit the draft, save it as a new version, then approve it before employees can acknowledge it.</p>
+          </div>
+          <span v-if="employeeTermsPolicy" :class="['employee-terms-status', employeeTermsPolicy.approvedAt && !employeeTermsDirty ? 'is-accepted' : 'is-pending']">
+            {{ employeeTermsPolicy.approvedAt && !employeeTermsDirty ? `Approved · v${employeeTermsPolicy.version}` : `Draft · v${employeeTermsPolicy.version}` }}
+          </span>
+        </div>
+        <p v-if="employeeTermsError" class="admin-alert" role="alert">{{ employeeTermsError }}</p>
+        <p v-if="employeeTermsSuccess" class="admin-success" role="status">{{ employeeTermsSuccess }}</p>
+        <div v-if="isLoadingEmployeeTerms" class="admin-loading" role="status">Loading employment terms…</div>
+        <template v-else-if="employeeTermsPolicy">
+          <label class="employee-terms-editor-field">
+            <span>Terms and conditions <small>Plain text · 100–20,000 characters</small></span>
+            <textarea v-model="employeeTermsDraft" rows="12" minlength="100" maxlength="20000" required></textarea>
+          </label>
+          <div class="employee-terms-editor-actions">
+            <button class="admin-cancel-button" type="button" :disabled="isSavingEmployeeTerms || !employeeTermsDirty" @click="saveEmployeeTermsDraft">
+              {{ isSavingEmployeeTerms ? 'Saving…' : 'Save new draft version' }}
+            </button>
+            <button class="admin-approve-button" type="button" :disabled="isSavingEmployeeTerms || employeeTermsDirty || Boolean(employeeTermsPolicy.approvedAt)" @click="approveEmployeeTerms">
+              {{ isSavingEmployeeTerms ? 'Saving…' : 'Approve terms for acknowledgement' }}
+            </button>
+          </div>
+        </template>
+      </section>
+
       <form v-if="showEmployeeForm" class="employee-form" @submit.prevent="saveEmployee">
         <label>
           <span>Full name</span>
@@ -892,17 +1114,24 @@ import { computed, nextTick, onMounted, reactive, ref } from 'vue';
 import {
   addStudentAttendanceRecord,
   addStudentFeeRecord,
+  addEmployeeLeaveRecord,
+  addEmployeePointRecord,
+  addEmployeeSalaryCredit,
+  approveEmployeeTermsPolicy,
   approveAdmission,
   createEmployee,
   deleteEmployee,
   getAdmissions,
   getEmployees,
+  getEmployeeTermsPolicy,
+  getEmployeeWorkforce,
   getStudents,
   getStudentRecords,
   setStudentActive,
   updateStudentTotalFee,
   updateStudent,
-  updateEmployee
+  updateEmployee,
+  saveEmployeeTermsPolicy
 } from '../../utils/authApi.js';
 
 const props = defineProps({
@@ -936,6 +1165,21 @@ const employeeError = ref('');
 const employeeSuccess = ref('');
 const employeesError = ref('');
 const selectedEmployee = ref(null);
+const employeeWorkforce = ref(null);
+const isLoadingEmployeeWorkforce = ref(false);
+const isSavingWorkforceRecord = ref(false);
+const employeeWorkforceError = ref('');
+const employeeWorkforceActionError = ref('');
+const employeeWorkforceActionSuccess = ref('');
+const employeeTermsPolicy = ref(null);
+const employeeTermsDraft = ref('');
+const isLoadingEmployeeTerms = ref(false);
+const isSavingEmployeeTerms = ref(false);
+const employeeTermsError = ref('');
+const employeeTermsSuccess = ref('');
+const employeeTermsDirty = computed(() =>
+  Boolean(employeeTermsPolicy.value && employeeTermsDraft.value !== employeeTermsPolicy.value.text)
+);
 const employeeLetterType = ref('');
 const showEmployeeLetterPreview = ref(false);
 const employeeLetterError = ref('');
@@ -958,6 +1202,26 @@ const employeeLetterForm = reactive({
   compensation: '',
   workLocation: '',
   offerValidUntil: ''
+});
+const salaryCreditForm = reactive({
+  period: todayDate().slice(0, 7),
+  creditDate: todayDate(),
+  amount: '',
+  note: ''
+});
+const leaveRecordForm = reactive({
+  type: 'earned',
+  startDate: todayDate(),
+  days: '1',
+  status: 'approved',
+  note: ''
+});
+const pointRecordForm = reactive({
+  type: 'merit',
+  category: 'Performance and work quality',
+  date: todayDate(),
+  points: '',
+  note: ''
 });
 const searchQuery = ref('');
 const studentQuery = ref('');
@@ -1226,6 +1490,157 @@ const loadEmployees = async () => {
   }
 };
 
+const loadEmployeeTerms = async () => {
+  isLoadingEmployeeTerms.value = true;
+  employeeTermsError.value = '';
+  try {
+    employeeTermsPolicy.value = await getEmployeeTermsPolicy(props.session.token);
+    employeeTermsDraft.value = employeeTermsPolicy.value.text;
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeTermsError.value = error.message || 'Could not load employee terms.';
+  } finally {
+    isLoadingEmployeeTerms.value = false;
+  }
+};
+
+const saveEmployeeTermsDraft = async () => {
+  isSavingEmployeeTerms.value = true;
+  employeeTermsError.value = '';
+  employeeTermsSuccess.value = '';
+  try {
+    const response = await saveEmployeeTermsPolicy(props.session.token, employeeTermsDraft.value);
+    employeeTermsPolicy.value = response.data;
+    employeeTermsDraft.value = response.data.text;
+    employeeTermsSuccess.value = response.message || 'Terms saved as a new draft version.';
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeTermsError.value = error.message || 'Could not save employee terms.';
+  } finally {
+    isSavingEmployeeTerms.value = false;
+  }
+};
+
+const approveEmployeeTerms = async () => {
+  if (
+    employeeTermsDirty.value ||
+    !employeeTermsPolicy.value ||
+    !window.confirm('Approve this exact terms version for mandatory employee acknowledgement?')
+  ) return;
+  isSavingEmployeeTerms.value = true;
+  employeeTermsError.value = '';
+  employeeTermsSuccess.value = '';
+  try {
+    const response = await approveEmployeeTermsPolicy(props.session.token);
+    employeeTermsPolicy.value = response.data;
+    employeeTermsSuccess.value = response.message || 'Terms approved.';
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeTermsError.value = error.message || 'Could not approve employee terms.';
+  } finally {
+    isSavingEmployeeTerms.value = false;
+  }
+};
+
+const loadEmployeeWorkforce = async employee => {
+  const employeeId = employee?.id || employee?.email;
+  if (!employeeId) {
+    employeeWorkforceError.value = 'This employee does not have a usable account ID.';
+    return;
+  }
+  isLoadingEmployeeWorkforce.value = true;
+  employeeWorkforceError.value = '';
+  employeeWorkforceActionError.value = '';
+  employeeWorkforceActionSuccess.value = '';
+  try {
+    employeeWorkforce.value = await getEmployeeWorkforce(props.session.token, employeeId);
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeWorkforceError.value = error.message || 'Could not load this employee’s HR records.';
+  } finally {
+    isLoadingEmployeeWorkforce.value = false;
+  }
+};
+
+const saveEmployeeWorkforceRecord = async (saveRecord, successMessage) => {
+  const employeeId = selectedEmployee.value?.id || selectedEmployee.value?.email;
+  if (!employeeId) {
+    employeeWorkforceActionError.value = 'This employee does not have a usable account ID.';
+    return;
+  }
+  isSavingWorkforceRecord.value = true;
+  employeeWorkforceActionError.value = '';
+  employeeWorkforceActionSuccess.value = '';
+  try {
+    const response = await saveRecord(employeeId);
+    employeeWorkforce.value = response.data;
+    employeeWorkforceActionSuccess.value = response.message || successMessage;
+  } catch (error) {
+    if (error.status === 401) {
+      emit('session-expired');
+      return;
+    }
+    employeeWorkforceActionError.value = error.message || 'Could not save this employee record.';
+  } finally {
+    isSavingWorkforceRecord.value = false;
+  }
+};
+
+const recordSalaryCredit = () => saveEmployeeWorkforceRecord(
+  employeeId => addEmployeeSalaryCredit(props.session.token, employeeId, { ...salaryCreditForm }),
+  'Salary credit recorded.'
+).then(() => {
+  if (!employeeWorkforceActionError.value) {
+    salaryCreditForm.amount = '';
+    salaryCreditForm.note = '';
+  }
+});
+
+const recordEmployeeLeave = () => saveEmployeeWorkforceRecord(
+  employeeId => addEmployeeLeaveRecord(props.session.token, employeeId, { ...leaveRecordForm }),
+  'Leave record saved.'
+).then(() => {
+  if (!employeeWorkforceActionError.value) {
+    leaveRecordForm.days = '1';
+    leaveRecordForm.note = '';
+  }
+});
+
+const recordEmployeePoints = () => saveEmployeeWorkforceRecord(
+  employeeId => addEmployeePointRecord(props.session.token, employeeId, { ...pointRecordForm }),
+  'Merit/demerit points recorded.'
+).then(() => {
+  if (!employeeWorkforceActionError.value) {
+    pointRecordForm.points = '';
+    pointRecordForm.note = '';
+  }
+});
+
+const formatEmployeeCurrency = value => new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 2
+}).format(Number(value) || 0);
+
+const formatWorkforceDays = value => (Number(value) || 0).toFixed(2).replace(/\.?0+$/, '');
+const formatWorkforcePoints = value => (Number(value) || 0).toFixed(1).replace(/\.0$/, '');
+const formatWorkforcePeriod = value => {
+  if (!/^\d{4}-\d{2}$/.test(String(value || ''))) return '—';
+  return new Date(`${value}-01T00:00:00`).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+};
+
 const resetEmployeeForm = () => {
   employeeForm.name = '';
   employeeForm.email = '';
@@ -1266,6 +1681,8 @@ const beginEmployeeEdit = employee => {
 
 const openEmployeeDetails = employee => {
   selectedEmployee.value = { ...employee };
+  employeeWorkforce.value = null;
+  loadEmployeeWorkforce(employee);
   closeEmployeeLetter();
 };
 
@@ -1694,6 +2111,7 @@ onMounted(() => {
   loadAdmissions();
   loadStudents();
   loadEmployees();
+  loadEmployeeTerms();
 });
 </script>
 
@@ -1859,6 +2277,260 @@ onMounted(() => {
 .employee-form > .admin-success {
   grid-column: 1 / -1;
   margin: 0;
+}
+
+.employee-terms-editor {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid #dfeadf;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #fff, #f8fbf6);
+}
+
+.employee-terms-editor-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.employee-terms-editor-header h3 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.1rem;
+}
+
+.employee-terms-editor-header p:last-child {
+  margin: 0.4rem 0 0;
+  color: #718278;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.employee-terms-editor-field {
+  display: grid;
+  gap: 0.5rem;
+  color: #46665b;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.employee-terms-editor-field textarea {
+  width: 100%;
+  min-height: 220px;
+  padding: 0.85rem;
+  border: 1px solid #cfe0d2;
+  border-radius: 10px;
+  color: #263d35;
+  background: #fff;
+  font: inherit;
+  font-weight: 500;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.employee-terms-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.65rem;
+  margin-top: 0.85rem;
+}
+
+.employee-terms-editor-actions button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.employee-terms-status {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid #ead8b9;
+  border-radius: 999px;
+  color: #85602e;
+  background: #fff8e9;
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-align: center;
+}
+
+.employee-terms-status.is-accepted {
+  border-color: #cbe4d1;
+  color: #28664d;
+  background: #eef8ee;
+}
+
+.employee-workforce-admin {
+  margin-top: 1.2rem;
+  padding: clamp(1rem, 3vw, 1.4rem);
+  border: 1px solid #d7e8d9;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #fff 0%, #f6faf3 100%);
+}
+
+.employee-workforce-admin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.employee-workforce-admin-header h2 {
+  margin: 0;
+  color: #25473e;
+  font-size: 1.25rem;
+}
+
+.employee-workforce-admin-header p:last-child {
+  margin: 0.35rem 0 0;
+  color: #718278;
+  font-size: 0.84rem;
+}
+
+.employee-workforce-admin-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+.employee-workforce-admin-summary article {
+  display: grid;
+  align-content: center;
+  gap: 0.35rem;
+  min-height: 92px;
+  padding: 0.85rem;
+  border: 1px solid #e0ebe0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.employee-workforce-admin-summary span,
+.employee-workforce-admin-summary small {
+  color: #718278;
+  font-size: 0.7rem;
+}
+
+.employee-workforce-admin-summary strong {
+  color: #28664d;
+  font-size: 1.05rem;
+}
+
+.employee-workforce-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.employee-workforce-entry-form {
+  display: grid;
+  align-content: start;
+  gap: 0.65rem;
+  padding: 1rem;
+  border: 1px solid #e0ebe0;
+  border-radius: 13px;
+  background: #fff;
+}
+
+.employee-workforce-entry-form h3,
+.employee-workforce-record-grid h3,
+.employee-workforce-formula h3 {
+  margin: 0;
+  color: #315a49;
+  font-size: 0.95rem;
+}
+
+.employee-workforce-entry-form label {
+  display: grid;
+  gap: 0.3rem;
+  color: #60786c;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.employee-workforce-entry-form input,
+.employee-workforce-entry-form select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #d2e0d2;
+  border-radius: 8px;
+  color: #263d35;
+  background: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+.employee-workforce-entry-form button {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+
+.employee-workforce-entry-form button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.employee-workforce-record-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.employee-workforce-record-grid > section {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid #e0ebe0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.employee-workforce-record-grid ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.employee-workforce-record-grid li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.45rem;
+  color: #65796e;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.employee-workforce-record-grid li strong {
+  flex: 0 0 auto;
+  color: #28664d;
+}
+
+.employee-workforce-record-grid p {
+  margin: 0.65rem 0 0;
+  color: #718278;
+  font-size: 0.78rem;
+}
+
+.employee-workforce-formula {
+  margin-top: 0.9rem;
+  padding: 0.9rem;
+  border: 1px dashed #cbdccf;
+  border-radius: 12px;
+  color: #60786c;
+  background: #f9fbf7;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.employee-workforce-formula p {
+  margin: 0.45rem 0 0;
 }
 
 .employee-list {
@@ -2372,6 +3044,20 @@ onMounted(() => {
 
   .employee-detail-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-terms-editor-header,
+  .employee-workforce-admin-header {
+    flex-direction: column;
+  }
+
+  .employee-workforce-admin-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .employee-workforce-entry-grid,
+  .employee-workforce-record-grid {
+    grid-template-columns: 1fr;
   }
 
   .employee-letter-form {
