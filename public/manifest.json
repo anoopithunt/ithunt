@@ -9,10 +9,10 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/img/ithunt-logo-2.svg?v=icon-only-2026",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "/img/ithunt-logo.webp?v=webp-logo-20261230",
+      "sizes": "1024x1024",
+      "type": "image/webp",
+      "purpose": "any"
     },
     {
       "src": "/img/ithunt.jpg",

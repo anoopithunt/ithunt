@@ -113,7 +113,7 @@
           <article class="employee-letter-print" aria-label="Employee letter preview">
             <header class="employee-letterhead">
               <div class="employee-letterhead-brand">
-                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="IT HUNT logo" width="52" height="52">
+                <img src="/img/ithunt-logo.webp?v=webp-logo-20261230" alt="IT HUNT logo" width="52" height="52">
                 <div>
                   <strong>IT HUNT</strong>
                   <span>Employee Relations</span>
@@ -491,7 +491,7 @@
           <article class="fee-receipt-print">
             <header class="fee-receipt-header">
               <div class="fee-receipt-brand">
-                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="" width="56" height="56">
+                <img src="/img/ithunt-logo.webp?v=webp-logo-20261230" alt="" width="56" height="56">
                 <div>
                   <strong>IT HUNT</strong>
                   <p>Software Development Company</p>
