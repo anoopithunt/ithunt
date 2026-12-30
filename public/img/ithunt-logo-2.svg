@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">IT HUNT icon</title>
+  <rect x="128" y="128" width="768" height="768" rx="184" fill="#1f6b52"/>
+  <!-- Replace this group with your own SVG icon; keep it within the padded tile. -->
+  <g id="replaceable-icon" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m432 350-150 162 150 162" stroke="#fff" stroke-width="72"/>
+    <path d="m592 350 150 162-150 162" stroke="#fff" stroke-width="72"/>
+    <path d="m572 330-120 364" stroke="#f1c95d" stroke-width="64"/>
+  </g>
+</svg>
