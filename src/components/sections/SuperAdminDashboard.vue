@@ -187,8 +187,17 @@
             </div>
             <footer class="employee-letter-signature">
               <p>Yours sincerely,</p>
-              <strong>Authorized Signatory</strong>
-              <span>For IT HUNT</span>
+              <div class="employee-letter-authorization">
+                <div class="employee-letter-signatory">
+                  <strong>Authorized Signatory</strong>
+                  <span>For IT HUNT</span>
+                </div>
+                <div class="employee-letter-stamp" role="img" aria-label="IT HUNT official company seal">
+                  <span>IT HUNT</span>
+                  <img src="/img/ithunt-logo.webp?v=webp-logo-20261230" alt="">
+                  <span>OFFICIAL SEAL</span>
+                </div>
+              </div>
               <div v-if="employeeLetterType === 'offer'" class="employee-letter-acceptance">
                 <span>Employee acceptance</span>
                 <span>Signature: ____________________</span>
@@ -2321,8 +2330,62 @@ onMounted(() => {
   margin: 0;
 }
 
-.employee-letter-signature strong {
+.employee-letter-authorization {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  width: min(100%, 390px);
+}
+
+.employee-letter-signatory {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.employee-letter-signatory strong {
   margin-top: 1.8rem;
+}
+
+.employee-letter-stamp {
+  position: relative;
+  display: grid;
+  flex: 0 0 92px;
+  justify-items: center;
+  align-content: center;
+  gap: 0.1rem;
+  width: 92px;
+  height: 92px;
+  border: 2px solid #34775b;
+  border-radius: 50%;
+  color: #28664d;
+  font-family: Arial, sans-serif;
+  font-size: 6.5pt;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1.1;
+  text-align: center;
+  transform: rotate(-8deg);
+}
+
+.employee-letter-stamp::before {
+  position: absolute;
+  inset: 4px;
+  border: 1px dashed #5c9277;
+  border-radius: 50%;
+  content: "";
+}
+
+.employee-letter-stamp img {
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+
+.employee-letter-stamp span {
+  z-index: 1;
 }
 
 .employee-letter-acceptance {
