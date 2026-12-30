@@ -321,16 +321,49 @@
     <header class="admin-welcome">
       <div>
         <p class="admin-eyebrow"><span></span> IT HUNT administration</p>
-        <h1 id="admin-title">Student registrations</h1>
-        <p>Review new applications and approve accounts when they’re ready for access.</p>
+        <h1 id="admin-title">{{ activeAdminTab === 'students' ? 'Student management' : 'Employee management' }}</h1>
+        <p>{{ activeAdminTab === 'students' ? 'Review applications and manage student registrations.' : 'Create and manage employee portal accounts.' }}</p>
       </div>
       <div class="admin-overview" aria-label="Admission summary">
-        <div><strong>{{ pendingAdmissions.length }}</strong><span>Pending review</span></div>
-        <div><strong>{{ approvedCount }}</strong><span>Approved</span></div>
+        <template v-if="activeAdminTab === 'students'">
+          <div><strong>{{ pendingAdmissions.length }}</strong><span>Pending review</span></div>
+          <div><strong>{{ approvedCount }}</strong><span>Approved</span></div>
+        </template>
+        <template v-else>
+          <div><strong>{{ filteredEmployees.length }}</strong><span>Employees</span></div>
+          <div><strong>{{ activeEmployeeCount }}</strong><span>Active</span></div>
+        </template>
       </div>
     </header>
 
-    <section class="admin-panel" aria-labelledby="pending-title">
+    <nav class="admin-tabs" role="tablist" aria-label="Administration sections">
+      <button
+        id="students-tab"
+        type="button"
+        role="tab"
+        :class="{ active: activeAdminTab === 'students' }"
+        :aria-selected="activeAdminTab === 'students'"
+        aria-controls="students-panel"
+        @click="activeAdminTab = 'students'"
+      >
+        Students
+        <span>{{ students.length }}</span>
+      </button>
+      <button
+        id="employees-tab"
+        type="button"
+        role="tab"
+        :class="{ active: activeAdminTab === 'employees' }"
+        :aria-selected="activeAdminTab === 'employees'"
+        aria-controls="employees-panel"
+        @click="activeAdminTab = 'employees'"
+      >
+        Employees
+        <span>{{ filteredEmployees.length }}</span>
+      </button>
+    </nav>
+
+    <section v-if="activeAdminTab === 'students'" id="students-panel" class="admin-panel" role="tabpanel" aria-labelledby="students-tab pending-title">
       <header class="admin-panel-header">
         <div>
           <h2 id="pending-title">Pending applications</h2>
@@ -448,7 +481,7 @@
       </div>
     </section>
 
-    <section class="admin-panel employee-directory" aria-labelledby="employee-list-title">
+    <section v-if="activeAdminTab === 'employees'" id="employees-panel" class="admin-panel employee-directory" role="tabpanel" aria-labelledby="employees-tab employee-list-title">
       <header class="admin-panel-header">
         <div>
           <h2 id="employee-list-title">Employee access</h2>
@@ -550,7 +583,7 @@
       </div>
     </section>
 
-    <section class="admin-panel student-directory" aria-labelledby="student-list-title">
+    <section v-if="activeAdminTab === 'students'" class="admin-panel student-directory" aria-labelledby="student-list-title">
       <header class="admin-panel-header">
         <div>
           <h2 id="student-list-title">Student list</h2>
@@ -660,6 +693,7 @@ const todayDate = () => {
 
 const admissions = ref([]);
 const isLoading = ref(true);
+const activeAdminTab = ref('students');
 const students = ref([]);
 const isLoadingStudents = ref(true);
 const employees = ref([]);
@@ -762,6 +796,9 @@ const filteredStudents = computed(() => {
 });
 
 const filteredEmployees = computed(() => employees.value);
+const activeEmployeeCount = computed(() => employees.value.filter(employee =>
+  employee.status !== 'inactive' && employee.active !== false
+).length);
 
 const employeeRoleLabel = role => ({
   admin: 'Admin',
@@ -1329,6 +1366,56 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.admin-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem;
+  border: 1px solid #dbe8dc;
+  border-radius: 14px;
+  background: #edf5ec;
+}
+
+.admin-tabs button {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  flex: 1;
+  padding: 0.65rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  color: #668176;
+  background: transparent;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease;
+}
+
+.admin-tabs button.active {
+  color: #245c4a;
+  background: #fff;
+  box-shadow: 0 5px 16px rgba(48, 79, 58, 0.11);
+}
+
+.admin-tabs button span {
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #fff;
+  background: #78a892;
+  font-size: 0.72rem;
+}
+
+.admin-tabs button.active span {
+  background: #2f9d78;
+}
+
 .admin-dashboard {
   width: min(calc(100% - 3rem), 1120px);
   margin: 0 auto;
