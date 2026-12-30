@@ -1273,9 +1273,10 @@ const startEmployeeLetter = type => {
   employeeLetterType.value = type;
   showEmployeeLetterPreview.value = false;
   employeeLetterError.value = '';
-  employeeLetterIssuedOn.value = todayDate();
-  employeeLetterForm.joiningDate = String(selectedEmployee.value.joiningDate || '').slice(0, 10);
-  employeeLetterForm.lastWorkingDate = String(selectedEmployee.value.lastWorkingDate || '').slice(0, 10);
+  const today = todayDate();
+  employeeLetterIssuedOn.value = today;
+  employeeLetterForm.joiningDate = String(selectedEmployee.value.joiningDate || '').slice(0, 10) || today;
+  employeeLetterForm.lastWorkingDate = String(selectedEmployee.value.lastWorkingDate || '').slice(0, 10) || today;
   employeeLetterForm.compensation = selectedEmployee.value.joiningSalary || '';
   employeeLetterForm.workLocation = selectedEmployee.value.workLocation || '';
   employeeLetterForm.offerValidUntil = '';
