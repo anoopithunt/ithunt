@@ -2201,10 +2201,16 @@ onMounted(() => {
 }
 
 .employee-letterhead {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #dfece4;
+  border-left: 4px solid #2b765e;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #f3f8f2 0%, #fff 70%, #f5f8ee 100%);
   font-family: Arial, sans-serif;
 }
 
@@ -2223,33 +2229,55 @@ onMounted(() => {
   width: 52px;
   height: 52px;
   flex: 0 0 52px;
+  padding: 2px;
+  border: 1px solid #dce9df;
+  border-radius: 10px;
+  background: #fff;
   object-fit: contain;
 }
 
 .employee-letterhead strong {
-  color: #245c4a;
+  color: #1f4d3e;
   font-size: 20pt;
   letter-spacing: 0.12em;
 }
 
 .employee-letterhead div span {
-  color: #63746b;
+  color: #5d7468;
   font-size: 9pt;
-  letter-spacing: 0.06em;
+  font-weight: 650;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .employee-letterhead > span {
-  color: #63746b;
-  font-size: 8pt;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #d4e5d7;
+  border-radius: 999px;
+  color: #42675a;
+  background: rgba(255, 255, 255, 0.86);
+  font-size: 7.5pt;
   font-weight: 700;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.employee-letterhead > span::before {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3a9d73;
+  content: "";
 }
 
 .employee-letter-rule {
-  height: 2px;
+  height: 3px;
   margin: 0.75rem 0 1.8rem;
-  background: #7bad8e;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #c8a951 0 10%, #398866 10% 100%);
 }
 
 .employee-letter-date {
@@ -2358,6 +2386,14 @@ onMounted(() => {
   .employee-letter-print {
     min-height: auto;
     padding: 1.5rem;
+  }
+
+  .employee-letterhead {
+    flex-wrap: wrap;
+  }
+
+  .employee-letterhead > span {
+    margin-left: auto;
   }
 }
 
