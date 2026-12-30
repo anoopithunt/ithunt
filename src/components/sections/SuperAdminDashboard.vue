@@ -113,7 +113,7 @@
           <article class="employee-letter-print" aria-label="Employee letter preview">
             <header class="employee-letterhead">
               <div class="employee-letterhead-brand">
-                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="IT HUNT logo" width="56" height="56">
+                <img src="/img/ithunt-logo.svg?v=theme-2026" alt="IT HUNT logo" width="44" height="44">
                 <div>
                   <strong>IT HUNT</strong>
                   <span>Employee Relations</span>
@@ -2220,9 +2220,9 @@ onMounted(() => {
 }
 
 .employee-letterhead-brand img {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
   object-fit: contain;
 }
 
